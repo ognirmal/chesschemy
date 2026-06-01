@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 0.7.1 - 2026-06-01
+
+### Added
+
+- Added optional `rank` metadata to custom piece definitions for variant setup
+  UIs and app-level placement validation. Supported values are `'backRank'`,
+  `'frontRank'`, or a positive integer.
+
+### Changed
+
+- Game-state validation now rejects malformed piece definition `rank` metadata
+  while keeping placement enforcement in application code.
+
 ## 0.7.0 - 2026-05-29
 
 ### Changed

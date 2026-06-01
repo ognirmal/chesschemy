@@ -88,6 +88,8 @@ function validatePieceDefinitions(
       );
     }
 
+    validatePieceDefinitionRank(definition);
+
     definitionIds.add(definition.id);
 
     for (const ability of definition.abilities ?? []) {
@@ -96,6 +98,24 @@ function validatePieceDefinitions(
   }
 
   return definitionIds;
+}
+
+function validatePieceDefinitionRank(definition: PieceDefinition): void {
+  if (definition.rank === undefined) {
+    return;
+  }
+
+  if (definition.rank === 'backRank' || definition.rank === 'frontRank') {
+    return;
+  }
+
+  if (Number.isInteger(definition.rank) && definition.rank > 0) {
+    return;
+  }
+
+  throw new ValidationError(
+    `Piece definition ${definition.id} rank must be "backRank", "frontRank", or a positive integer.`,
+  );
 }
 
 function validateAbilityDefinition(definition: PieceDefinition, ability: AbilityDefinition): void {

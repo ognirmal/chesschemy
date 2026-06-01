@@ -152,7 +152,7 @@ Piece APIs define reusable behavior for custom variants:
 - `PieceRegistry`: small registry with duplicate-id validation.
 - `standardPieces`: built-in definitions for `king`, `queen`, `rook`,
   `bishop`, `knight`, and `pawn`.
-- Types: `PieceDefinition`, `DefinePieceConfig`.
+- Types: `PieceDefinition`, `DefinePieceConfig`, `PieceRankPosition`.
 
 Choose the definition style by complexity:
 
@@ -187,6 +187,7 @@ import { definePiece } from 'chesschemy/pieces';
 const camel = definePiece({
   id: 'camel',
   displayName: 'Camel',
+  rank: 'frontRank',
   movements: [
     leaper({
       offsets: [
@@ -202,6 +203,11 @@ const camel = definePiece({
 
 Standard chess piece movement is implemented by the rules engine. Custom pieces
 use their own movement definitions.
+
+`rank` is optional placement metadata for variant setup UIs and app-level
+validation. It accepts `'backRank'`, `'frontRank'`, or a positive integer. The
+engine validates the metadata shape but leaves actual placement enforcement to
+application code.
 
 ## Movement
 

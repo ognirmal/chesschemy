@@ -8,6 +8,7 @@ import type {
 export interface PieceDefinition {
   readonly id: string;
   readonly displayName: string;
+  readonly rank?: PieceRankPosition;
   readonly canMove?: boolean;
   readonly canCapture?: boolean;
   readonly movements?: readonly MovementPattern[];
@@ -21,6 +22,7 @@ export interface PieceDefinition {
 export interface DefinePieceConfig {
   readonly id: string;
   readonly displayName: string;
+  readonly rank?: PieceRankPosition;
   readonly canMove?: boolean;
   readonly canCapture?: boolean;
   readonly movements?: readonly MovementPattern[];
@@ -31,10 +33,13 @@ export interface DefinePieceConfig {
   canCapturePiece?(context: PieceBehaviorContext): boolean;
 }
 
+export type PieceRankPosition = 'backRank' | 'frontRank' | number;
+
 export function definePiece(config: DefinePieceConfig): PieceDefinition {
   const definition: PieceDefinition = {
     id: config.id,
     displayName: config.displayName,
+    ...(config.rank === undefined ? {} : { rank: config.rank }),
     canMove: config.canMove ?? true,
     canCapture: config.canCapture ?? true,
     movements: config.movements ?? [],

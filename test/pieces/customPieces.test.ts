@@ -26,6 +26,23 @@ describe('custom pieces', () => {
     ).toEqual(['3,4', '4,3', '4,5', '5,4']);
   });
 
+  it('preserves optional rank placement metadata on custom piece definitions', () => {
+    const guardian = definePiece({
+      id: 'guardian',
+      displayName: 'Guardian',
+      rank: 'backRank',
+      movements: [stepper({ directions: 'orthogonal' })],
+    });
+    class Scout extends BasePiece {
+      public readonly id = 'scout';
+      public readonly displayName = 'Scout';
+      public readonly rank = 'frontRank';
+    }
+
+    expect(guardian.rank).toBe('backRank');
+    expect(new Scout().rank).toBe('frontRank');
+  });
+
   it('supports stationary custom pieces', () => {
     const tower = definePiece({
       id: 'tower',

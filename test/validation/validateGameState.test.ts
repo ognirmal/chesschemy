@@ -114,6 +114,26 @@ describe('validateGameState', () => {
         ),
       );
     }).toThrow('Piece definition nameless must have a non-empty displayName.');
+
+    expect(() => {
+      validateGameState(
+        gameState(
+          [
+            piece('white-king', 'king', 'white', { file: 1, rank: 1 }),
+            piece('black-king', 'king', 'black', { file: 8, rank: 8 }),
+          ],
+          [
+            pieceDefinition({
+              id: 'wizard',
+              displayName: 'Wizard',
+              rank: 'middleRank',
+            } as unknown as PieceDefinition),
+          ],
+        ),
+      );
+    }).toThrow(
+      'Piece definition wizard rank must be "backRank", "frontRank", or a positive integer.',
+    );
   });
 
   it('rejects invalid turn metadata', () => {

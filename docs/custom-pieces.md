@@ -45,6 +45,27 @@ const teleporter = new Teleporter();
 Pass piece definition instances such as `teleporter` through
 `createVariantGame({ pieceDefinitions: [...] })` when assembling a variant.
 
+## Add Placement Metadata
+
+Piece definitions can declare optional rank metadata for apps that validate
+their own setup screens or variant builders. This metadata is descriptive: the
+engine validates the metadata shape, but it does not reject a game state because
+a piece instance is placed on another rank.
+
+```ts
+import { definePiece } from 'chesschemy/pieces';
+
+const guardian = definePiece({
+  id: 'guardian',
+  displayName: 'Guardian',
+  rank: 'backRank',
+});
+```
+
+Allowed `rank` values are `'backRank'`, `'frontRank'`, or a positive integer.
+Piece instances still choose their concrete square with `position: { file,
+rank }`.
+
 ## Compose Richer Movement
 
 `BasePiece` includes default guards and helper methods for movement:
