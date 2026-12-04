@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Changed
+
+- Breaking: renamed the public API to one name per action and removed duplicate
+  aliases. See the migration table in the README.
+- Breaking: `getResult` returns the `GameResult` object instead of a string, and
+  `GameState.status` is now `GameState.result`.
+- Breaking: serialization version is now 2. Version 1 saves cannot be loaded.
+- Renamed source files to kebab-case. Package subpaths are unchanged.
+
 ## 0.7.1 - 2026-06-01
 
 ### Added

@@ -15,6 +15,6 @@ export function isCoordinateInsideBoard(coordinate: Coordinate, board: BoardDime
   );
 }
 
-export function sameCoordinate(left: Coordinate, right: Coordinate): boolean {
+export function isSameCoordinate(left: Coordinate, right: Coordinate): boolean {
   return left.file === right.file && left.rank === right.rank;
 }

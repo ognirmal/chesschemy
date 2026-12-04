@@ -7,102 +7,101 @@ engine surface is documented in [Advanced API](advanced-api.md).
 
 ```ts
 import {
-  Game,
-  fen,
-  fromFen,
-  load,
-  move,
-  moves,
-  pieceAt,
-  result,
-  save,
-  turn,
-  validate,
+  createGame,
+  formatFen,
+  parseFen,
+  deserializeGame,
+  makeMove,
+  getLegalDestinations,
+  getPieceAt,
+  getResult,
+  serializeGame,
+  getActivePlayer,
+  validateMove,
 } from 'chesschemy';
 
-let game = Game();
+let game = createGame();
 
-console.log(turn(game)); // "white"
-console.log(moves(game, 'e2')); // ['e3', 'e4']
+console.log(getActivePlayer(game)); // "white"
+console.log(getLegalDestinations(game, 'e2')); // ['e3', 'e4']
 
-game = move(game, 'e4');
+game = makeMove(game, 'e4');
 
-console.log(pieceAt(game, 'e4'));
-console.log(result(game)); // "active"
+console.log(getPieceAt(game, 'e4'));
+console.log(getResult(game)); // { kind: 'active' }
 ```
 
 ## Game
 
 ```ts
-const game = Game();
+const game = createGame();
 ```
 
-`Game()` creates a standard chess game. It is the concise alias for
-the advanced `createGame()` helper from `chesschemy/core`.
+`createGame()` creates a standard chess game.
 
 ## Move
 
 ```ts
-game = move(game, 'e2', 'e4');
-game = move(game, 'Nf3');
-game = move(game, 'e7e5');
+game = makeMove(game, 'e2', 'e4');
+game = makeMove(game, 'Nf3');
+game = makeMove(game, 'e7e5');
 ```
 
-`move` accepts:
+`makeMove` accepts:
 
-- `from` and `to` squares: `move(game, 'e2', 'e4')`
-- SAN: `move(game, 'Nf3')`, `move(game, 'O-O')`, `move(game, 'a8=Q')`
-- Coordinate notation: `move(game, 'e2e4')`
+- `from` and `to` squares: `makeMove(game, 'e2', 'e4')`
+- SAN: `makeMove(game, 'Nf3')`, `makeMove(game, 'O-O')`, `makeMove(game, 'a8=Q')`
+- Coordinate notation: `makeMove(game, 'e2e4')`
 
 Promotion options are supported for square moves:
 
 ```ts
-game = move(game, 'a7', 'a8', { promotion: 'queen' });
+game = makeMove(game, 'a7', 'a8', { promotion: 'queen' });
 ```
 
 ## Validate
 
 ```ts
-const validation = validate(game, 'e2', 'e4');
-const sanValidation = validate(game, 'Nf3');
+const validation = validateMove(game, 'e2', 'e4');
+const sanValidation = validateMove(game, 'Nf3');
 ```
 
-`validate` returns `{ valid: true, move }` or `{ valid: false, reason }`.
+`validateMove` returns `{ valid: true, move }` or `{ valid: false, reason }`.
 
 ## Moves
 
 ```ts
-const destinations = moves(game, 'e2');
+const destinations = getLegalDestinations(game, 'e2');
 ```
 
-`moves` returns simple destination squares:
+`getLegalDestinations` returns simple destination squares:
 
 ```ts
 ['e3', 'e4'];
 ```
 
-Use `legalMoves` from the advanced API when you need full move objects.
+Use `getLegalMoves` from the advanced API when you need full move objects.
 
 ## Board
 
 ```ts
-const piece = pieceAt(game, 'e4');
+const piece = getPieceAt(game, 'e4');
 ```
 
-`pieceAt` returns a `PieceInstance` or `undefined`.
+`getPieceAt` returns a `Piece` or `undefined`.
 
 ## Turn And Result
 
 ```ts
-turn(game); // "white"
-result(game); // "active" | "draw" | "<player>-won"
+getActivePlayer(game); // "white"
+getResult(game); // { kind: 'active' | 'draw' | 'won', ... }
 ```
 
 ## FEN
 
 ```ts
-const text = fen(game);
-const restored = fromFen(text);
+const text = formatFen(game);
+const restored = parseFen(text);
 ```
 
 Use FEN for standard chess position interchange.
@@ -110,27 +109,28 @@ Use FEN for standard chess position interchange.
 ## Save And Load
 
 ```ts
-const snapshot = save(game);
-const restored = load(snapshot);
+const snapshot = serializeGame(game);
+const restored = deserializeGame(snapshot);
 ```
 
-Use `save` and `load` for Chesschemy game-state snapshots. For custom variants,
-reattach piece definitions when loading:
+Use `serializeGame` and `deserializeGame` for Chesschemy game-state snapshots. For custom variants,
+reattach piece types when loading:
 
 ```ts
-const restored = load(snapshot, { pieceDefinitions });
+const restored = deserializeGame(snapshot, { pieceTypes });
 ```
 
 ## Simple Exports
 
-- `Game`
-- `move`
-- `moves`
-- `validate`
-- `pieceAt`
-- `fen`
-- `fromFen`
-- `save`
-- `load`
-- `result`
-- `turn`
+- `createGame`
+- `makeMove`
+- `getLegalDestinations`
+- `validateMove`
+- `getPieceAt`
+- `getLegalMoves`
+- `formatFen`
+- `parseFen`
+- `serializeGame`
+- `deserializeGame`
+- `getResult`
+- `getActivePlayer`

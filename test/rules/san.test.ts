@@ -1,40 +1,40 @@
-import type { Coordinate, GameState, PieceInstance, PlayerId } from '../../src/index.js';
-import { formatSan, Game, move, pieceAt, validate } from '../../src/index.js';
+import type { Coordinate, GameState, Piece, PlayerId } from '../../src/index.js';
+import { formatSan, createGame, makeMove, getPieceAt, validateMove } from '../../src/index.js';
 
 describe('SAN and one-string move input', () => {
   it('applies pawn, coordinate, and piece moves from one string', () => {
-    let game = Game();
+    let game = createGame();
 
-    game = move(game, 'e4');
-    expect(pieceAt(game, 'e4')?.id).toBe('white-pawn-5');
+    game = makeMove(game, 'e4');
+    expect(getPieceAt(game, 'e4')?.id).toBe('white-pawn-5');
 
-    game = move(game, 'e7e5');
-    expect(pieceAt(game, 'e5')?.id).toBe('black-pawn-5');
+    game = makeMove(game, 'e7e5');
+    expect(getPieceAt(game, 'e5')?.id).toBe('black-pawn-5');
 
-    game = move(game, 'Nf3');
-    expect(pieceAt(game, 'f3')?.id).toBe('white-knight-7');
+    game = makeMove(game, 'Nf3');
+    expect(getPieceAt(game, 'f3')?.id).toBe('white-knight-7');
   });
 
   it('applies captures and castling from SAN', () => {
-    let game = Game();
+    let game = createGame();
 
-    game = move(game, 'e4');
-    game = move(game, 'd5');
-    game = move(game, 'exd5');
+    game = makeMove(game, 'e4');
+    game = makeMove(game, 'd5');
+    game = makeMove(game, 'exd5');
 
-    expect(pieceAt(game, 'd5')?.id).toBe('white-pawn-5');
+    expect(getPieceAt(game, 'd5')?.id).toBe('white-pawn-5');
 
-    game = Game();
-    game = move(game, 'e4');
-    game = move(game, 'e5');
-    game = move(game, 'Nf3');
-    game = move(game, 'Nc6');
-    game = move(game, 'Bc4');
-    game = move(game, 'Nf6');
-    game = move(game, 'O-O');
+    game = createGame();
+    game = makeMove(game, 'e4');
+    game = makeMove(game, 'e5');
+    game = makeMove(game, 'Nf3');
+    game = makeMove(game, 'Nc6');
+    game = makeMove(game, 'Bc4');
+    game = makeMove(game, 'Nf6');
+    game = makeMove(game, 'O-O');
 
-    expect(pieceAt(game, 'g1')?.definitionId).toBe('king');
-    expect(pieceAt(game, 'f1')?.definitionId).toBe('rook');
+    expect(getPieceAt(game, 'g1')?.typeId).toBe('king');
+    expect(getPieceAt(game, 'f1')?.typeId).toBe('rook');
   }, 10_000);
 
   it('applies promotion from SAN', () => {
@@ -44,22 +44,22 @@ describe('SAN and one-string move input', () => {
       piece('black-king', 'king', 'black', { file: 5, rank: 8 }),
     ]);
 
-    const nextGame = move(game, 'a8=Q');
+    const nextGame = makeMove(game, 'a8=Q');
 
-    expect(pieceAt(nextGame, 'a8')?.definitionId).toBe('queen');
+    expect(getPieceAt(nextGame, 'a8')?.typeId).toBe('queen');
   });
 
   it('accepts checkmate suffixes in SAN', () => {
-    let game = Game();
+    let game = createGame();
 
-    game = move(game, 'f3');
-    game = move(game, 'e5');
-    game = move(game, 'g4');
+    game = makeMove(game, 'f3');
+    game = makeMove(game, 'e5');
+    game = makeMove(game, 'g4');
 
-    expect(validate(game, 'Qh4#')).toMatchObject({ valid: true });
+    expect(validateMove(game, 'Qh4#')).toMatchObject({ valid: true });
 
-    game = move(game, 'Qh4#');
-    expect(game.status).toEqual({
+    game = makeMove(game, 'Qh4#');
+    expect(game.result).toEqual({
       kind: 'won',
       winner: 'black',
       reason: 'checkmate',
@@ -67,8 +67,8 @@ describe('SAN and one-string move input', () => {
   });
 
   it('formats legal moves as SAN', () => {
-    const game = Game();
-    const validation = validate(game, 'e4');
+    const game = createGame();
+    const validation = validateMove(game, 'e4');
 
     if (!validation.valid) {
       throw new Error(validation.reason);
@@ -78,7 +78,7 @@ describe('SAN and one-string move input', () => {
   });
 });
 
-function gameState(pieces: readonly PieceInstance[], activePlayer: PlayerId = 'white'): GameState {
+function gameState(pieces: readonly Piece[], activePlayer: PlayerId = 'white'): GameState {
   return {
     board: { files: 8, ranks: 8 },
     pieces,
@@ -99,19 +99,14 @@ function gameState(pieces: readonly PieceInstance[], activePlayer: PlayerId = 'w
       },
     },
     history: [],
-    status: { kind: 'active' },
+    result: { kind: 'active' },
   };
 }
 
-function piece(
-  id: string,
-  definitionId: string,
-  owner: PlayerId,
-  position: Coordinate,
-): PieceInstance {
+function piece(id: string, typeId: string, owner: PlayerId, position: Coordinate): Piece {
   return {
     id,
-    definitionId,
+    typeId: typeId,
     owner,
     position,
   };

@@ -1,16 +1,16 @@
-import { sameCoordinate } from '../core/coordinates.js';
+import { isSameCoordinate } from '../core/coordinates.js';
 import type {
   CastlingRights,
   CastlingSide,
   Coordinate,
   GameState,
-  PieceInstance,
+  Piece,
   PlayerId,
-  PseudoLegalMove,
+  Move,
   StandardChessState,
 } from '../core/types.js';
-import { findPieceAt } from '../movement/boardQueries.js';
-import { isSquareAttacked } from './attackDetection.js';
+import { findPieceAt } from '../movement/occupancy.js';
+import { isSquareAttacked } from './attack-detection.js';
 
 interface CastlingLayout {
   readonly homeRank: number;
@@ -22,10 +22,7 @@ interface CastlingLayout {
   readonly safeSquares: readonly Coordinate[];
 }
 
-export function generateCastlingMoves(
-  state: GameState,
-  playerId: PlayerId,
-): readonly PseudoLegalMove[] {
+export function generateCastlingMoves(state: GameState, playerId: PlayerId): readonly Move[] {
   const rights = state.standard?.castlingRights[playerId];
   if (rights === undefined || (!rights.kingSide && !rights.queenSide)) {
     return [];
@@ -43,8 +40,8 @@ export function generateCastlingMoves(
 
 export function updateCastlingRights(
   state: GameState,
-  movingPiece: PieceInstance,
-  capturedPiece: PieceInstance | undefined,
+  movingPiece: Piece,
+  capturedPiece: Piece | undefined,
 ): StandardChessState | undefined {
   if (state.standard === undefined) {
     return undefined;
@@ -85,18 +82,18 @@ export function getCastlingRookMove(
 function createCastlingMoveIfLegal(
   state: GameState,
   playerId: PlayerId,
-  king: PieceInstance,
+  king: Piece,
   side: CastlingSide,
-): readonly PseudoLegalMove[] {
+): readonly Move[] {
   const layout = getCastlingLayout(state, playerId, side);
   const opponent = getOpposingPlayer(state, playerId);
 
-  if (layout === undefined || !sameCoordinate(king.position, layout.kingFrom)) {
+  if (layout === undefined || !isSameCoordinate(king.position, layout.kingFrom)) {
     return [];
   }
 
   const rook = findPieceAt(state.pieces, layout.rookFrom);
-  if (rook?.owner !== playerId || rook.definitionId !== 'rook') {
+  if (rook?.owner !== playerId || rook.typeId !== 'rook') {
     return [];
   }
 
@@ -119,7 +116,7 @@ function createCastlingMoveIfLegal(
   ];
 }
 
-function findHomeKing(state: GameState, playerId: PlayerId): PieceInstance | undefined {
+function findHomeKing(state: GameState, playerId: PlayerId): Piece | undefined {
   const homeRank = getHomeRank(playerId);
   if (homeRank === undefined) {
     return undefined;
@@ -128,8 +125,8 @@ function findHomeKing(state: GameState, playerId: PlayerId): PieceInstance | und
   return state.pieces.find(
     (piece) =>
       piece.owner === playerId &&
-      piece.definitionId === 'king' &&
-      sameCoordinate(piece.position, { file: 5, rank: homeRank }),
+      piece.typeId === 'king' &&
+      isSameCoordinate(piece.position, { file: 5, rank: homeRank }),
   );
 }
 
@@ -187,14 +184,14 @@ function getCastlingLayout(
 
 function clearMovedPieceRights(
   castlingRights: Record<string, CastlingRights>,
-  movingPiece: PieceInstance,
+  movingPiece: Piece,
 ): void {
-  if (movingPiece.definitionId === 'king') {
+  if (movingPiece.typeId === 'king') {
     castlingRights[movingPiece.owner] = { kingSide: false, queenSide: false };
     return;
   }
 
-  if (movingPiece.definitionId !== 'rook') {
+  if (movingPiece.typeId !== 'rook') {
     return;
   }
 
@@ -211,9 +208,9 @@ function clearMovedPieceRights(
 
 function clearCapturedRookRights(
   castlingRights: Record<string, CastlingRights>,
-  capturedPiece: PieceInstance,
+  capturedPiece: Piece,
 ): void {
-  if (capturedPiece.definitionId !== 'rook') {
+  if (capturedPiece.typeId !== 'rook') {
     return;
   }
 
@@ -228,7 +225,7 @@ function clearCapturedRookRights(
   };
 }
 
-function getRookStartingSide(piece: PieceInstance): CastlingSide | undefined {
+function getRookStartingSide(piece: Piece): CastlingSide | undefined {
   const homeRank = getHomeRank(piece.owner);
   if (homeRank === undefined || piece.position.rank !== homeRank) {
     return undefined;

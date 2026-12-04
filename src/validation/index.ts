@@ -1,1 +1,1 @@
-export * from './validateGameState.js';
+export * from './validate-game-state.js';

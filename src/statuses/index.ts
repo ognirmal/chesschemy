@@ -1,1 +1,1 @@
-export * from './statusDefinition.js';
+export * from './status-effect.js';

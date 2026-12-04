@@ -1,3 +1,3 @@
-export * from './abilityDefinition.js';
-export * from './passiveAbilities.js';
-export * from './useAbility.js';
+export * from './ability-definition.js';
+export * from './passive-abilities.js';
+export * from './activate-ability.js';

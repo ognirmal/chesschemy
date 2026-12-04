@@ -13,12 +13,12 @@ variant definition as untrusted until validated.
 Recommended server-side flow:
 
 ```ts
-import { Game, move, validateGameState } from 'chesschemy';
+import { createGame, makeMove, validateGameState } from 'chesschemy';
 
-let game = Game();
+let game = createGame();
 
 validateGameState(game);
-game = move(game, 'e2', 'e4');
+game = makeMove(game, 'e2', 'e4');
 ```
 
 Do not accept a client-updated `GameState` as authoritative in multiplayer
@@ -44,20 +44,20 @@ outside Chesschemy before running user-authored code.
 
 ## Serialization
 
-`save` returns JSON-friendly engine state and intentionally omits piece
+`serializeGame` returns JSON-friendly engine state and intentionally omits piece
 definitions, ability callbacks, effect functions, and classes. Persist the
 saved payload with a version and reattach trusted definitions during restore:
 
 ```ts
-import { load, save } from 'chesschemy';
+import { deserializeGame, serializeGame } from 'chesschemy';
 
-const saved = save(game);
-const restored = load(saved, {
-  pieceDefinitions: trustedDefinitions,
+const saved = serializeGame(game);
+const restored = deserializeGame(saved, {
+  pieceTypes: trustedDefinitions,
 });
 ```
 
-Validate restored state before using it in gameplay. `load` already validates
+Validate restored state before using it in gameplay. `deserializeGame` already validates
 the state it returns.
 
 FEN parsing is for standard chess positions. Do not use FEN as a custom-variant

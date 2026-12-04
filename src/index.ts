@@ -1,14 +1,14 @@
 export {
   coordinateKey,
-  Game,
+  createGame,
   isCoordinateInsideBoard,
   parseSquare,
   formatSquare,
-  sameCoordinate,
+  isSameCoordinate,
   toCoordinate,
-  turn,
+  getActivePlayer,
   ValidationError,
-  createVariantGame,
+  createCustomGame,
 } from './core/index.js';
 export type * from './core/types.js';
 
@@ -30,36 +30,37 @@ export {
   isOccupied,
   isOccupiedByOpponent,
   isOccupiedByPlayer,
-  moves,
-  pieceAt,
+  getLegalDestinations,
+  getLegalMoves,
+  getPieceAt,
 } from './queries/index.js';
 
 export {
-  fen,
-  fromFen,
-  load,
-  save,
+  formatFen,
+  parseFen,
+  deserializeGame,
+  serializeGame,
   SERIALIZATION_VERSION,
   STARTING_FEN,
 } from './serialization/index.js';
 export type {
-  DeserializeGameStateOptions,
-  SerializableGameState,
-  SerializedGameState,
+  DeserializeGameOptions,
+  SerializableGame,
+  SerializedGame,
 } from './serialization/index.js';
 
 export {
   formatSan,
   generateLegalMoves,
   getGameOutcome,
-  isCheck,
+  isInCheck,
   isCheckmate,
   isInsufficientMaterial,
   isSquareAttacked,
   isStalemate,
-  move,
-  moveSan,
-  result,
+  makeMove,
+  parseSan,
+  getResult,
   standardRuleset,
-  validate,
+  validateMove,
 } from './rules/index.js';

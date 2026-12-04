@@ -4,18 +4,18 @@ Abilities add programmable behavior to custom pieces. Active abilities are
 called by application code, passive abilities answer engine rule questions, and
 triggered abilities react to deterministic engine events.
 
-Abilities are part of trusted piece definitions. Serialized game state does not
+Abilities are part of trusted piece types. Serialized game state does not
 store ability callbacks or effect functions; reattach trusted definitions when
 restoring custom games.
 
 ## Add An Active Ability
 
-Active abilities are invoked with `useAbility`. Target rules describe whether a
+Active abilities are invoked with `activateAbility`. Target rules describe whether a
 target is required, how far it can be, and what occupancy it must satisfy.
 
 ```ts
 import type { AbilityDefinition } from 'chesschemy/abilities';
-import { useAbility } from 'chesschemy/abilities';
+import { activateAbility } from 'chesschemy/abilities';
 import { teleportSourceToTarget } from 'chesschemy/effects';
 import { BasePiece } from 'chesschemy/pieces';
 
@@ -35,7 +35,7 @@ class Wizard extends BasePiece {
 
 const wizard = new Wizard();
 
-const nextGame = useAbility(game, {
+const nextGame = activateAbility(game, {
   pieceId: 'white-wizard',
   abilityId: 'blink',
   target: { file: 6, rank: 5 },
@@ -52,7 +52,7 @@ intentionally allow this non-chess behavior.
 
 ## Add Statuses And Cooldowns
 
-Statuses are JSON-friendly entries stored under `PieceInstance.state.statuses`.
+Statuses are JSON-friendly entries stored under `Piece.state.statuses`.
 Built-in status helpers can add, remove, inspect, and tick statuses.
 
 ```ts
@@ -148,20 +148,20 @@ supported hook.
 
 ## Serialize Custom Games
 
-`save` stores JSON-friendly runtime state. Piece definitions, ability callbacks,
+`serializeGame` stores JSON-friendly runtime state. Piece types, ability callbacks,
 and effect functions are intentionally not included in the saved payload.
-Reattach definitions when restoring with `load`.
+Reattach definitions when restoring with `deserializeGame`.
 
 ```ts
-import { load, save } from 'chesschemy';
+import { deserializeGame, serializeGame } from 'chesschemy';
 
-const saved = save(game);
-const restored = load(saved, {
-  pieceDefinitions: [wizard, assassin],
+const saved = serializeGame(game);
+const restored = deserializeGame(saved, {
+  pieceTypes: [wizard, assassin],
 });
 ```
 
-FEN support is for standard chess positions only. Use `save` and `load` for
+FEN support is for standard chess positions only. Use `serializeGame` and `deserializeGame` for
 custom pieces and abilities.
 
 ## Runnable Examples

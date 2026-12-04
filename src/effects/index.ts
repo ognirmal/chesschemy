@@ -1,1 +1,1 @@
-export * from './effectDefinition.js';
+export * from './effect-definition.js';

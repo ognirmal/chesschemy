@@ -1,16 +1,10 @@
 import { ValidationError } from '../core/errors.js';
-import type {
-  CastlingRights,
-  Coordinate,
-  GameState,
-  PieceInstance,
-  PlayerId,
-} from '../core/types.js';
-import { validateGameState } from '../validation/validateGameState.js';
+import type { CastlingRights, Coordinate, GameState, Piece, PlayerId } from '../core/types.js';
+import { validateGameState } from '../validation/validate-game-state.js';
 
 const STARTING_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
-const definitionIdToFenPiece = new Map([
+const typeIdToFenPiece = new Map([
   ['king', 'k'],
   ['queen', 'q'],
   ['rook', 'r'],
@@ -19,11 +13,11 @@ const definitionIdToFenPiece = new Map([
   ['pawn', 'p'],
 ]);
 
-const fenPieceToDefinitionId = new Map(
-  [...definitionIdToFenPiece.entries()].map(([definitionId, fenPiece]) => [fenPiece, definitionId]),
+const fenPieceToTypeId = new Map(
+  [...typeIdToFenPiece.entries()].map(([typeId, fenPiece]) => [fenPiece, typeId]),
 );
 
-export function serializeFen(state: GameState): string {
+export function formatFen(state: GameState): string {
   validateGameState(state);
   validateFenSerializableState(state);
 
@@ -37,11 +31,7 @@ export function serializeFen(state: GameState): string {
   ].join(' ');
 }
 
-export function fen(state: GameState): string {
-  return serializeFen(state);
-}
-
-export function deserializeFen(fen: string): GameState {
+export function parseFen(fen: string): GameState {
   const fields = fen.trim().split(/\s+/u);
   if (fields.length !== 6) {
     throw new ValidationError('FEN must contain exactly 6 fields.');
@@ -78,15 +68,11 @@ export function deserializeFen(fen: string): GameState {
       ...(enPassant === '-' ? {} : { enPassantTarget: deserializeSquare(enPassant) }),
     },
     history: [],
-    status: { kind: 'active' },
+    result: { kind: 'active' },
   };
 
   validateGameState(state);
   return state;
-}
-
-export function fromFen(value: string): GameState {
-  return deserializeFen(value);
 }
 
 export { STARTING_FEN };
@@ -96,7 +82,7 @@ function validateFenSerializableState(state: GameState): void {
     throw new ValidationError('FEN serialization only supports 8x8 boards.');
   }
 
-  if (state.status.kind !== 'active') {
+  if (state.result.kind !== 'active') {
     throw new ValidationError('FEN serialization only supports active games.');
   }
 
@@ -111,10 +97,8 @@ function validateFenSerializableState(state: GameState): void {
       throw new ValidationError(`FEN serialization does not support piece owner: ${piece.owner}.`);
     }
 
-    if (!definitionIdToFenPiece.has(piece.definitionId)) {
-      throw new ValidationError(
-        `FEN serialization does not support piece definition: ${piece.definitionId}.`,
-      );
+    if (!typeIdToFenPiece.has(piece.typeId)) {
+      throw new ValidationError(`FEN serialization does not support piece type: ${piece.typeId}.`);
     }
   }
 }
@@ -154,12 +138,10 @@ function serializePiecePlacement(state: GameState): string {
   return ranks.join('/');
 }
 
-function serializePiece(piece: PieceInstance): string {
-  const fenPiece = definitionIdToFenPiece.get(piece.definitionId);
+function serializePiece(piece: Piece): string {
+  const fenPiece = typeIdToFenPiece.get(piece.typeId);
   if (fenPiece === undefined) {
-    throw new ValidationError(
-      `FEN serialization does not support piece definition: ${piece.definitionId}.`,
-    );
+    throw new ValidationError(`FEN serialization does not support piece type: ${piece.typeId}.`);
   }
 
   return piece.owner === 'white' ? fenPiece.toUpperCase() : fenPiece;
@@ -193,13 +175,13 @@ function serializeSquare(coordinate: Coordinate): string {
   return `${String.fromCharCode('a'.charCodeAt(0) + coordinate.file - 1)}${String(coordinate.rank)}`;
 }
 
-function deserializePiecePlacement(placement: string): readonly PieceInstance[] {
+function deserializePiecePlacement(placement: string): readonly Piece[] {
   const ranks = placement.split('/');
   if (ranks.length !== 8) {
     throw new ValidationError('FEN piece placement must contain 8 ranks.');
   }
 
-  const pieces: PieceInstance[] = [];
+  const pieces: Piece[] = [];
 
   ranks.forEach((rankText, rankIndex) => {
     const rank = 8 - rankIndex;
@@ -211,8 +193,8 @@ function deserializePiecePlacement(placement: string): readonly PieceInstance[] 
         continue;
       }
 
-      const definitionId = fenPieceToDefinitionId.get(char.toLowerCase());
-      if (definitionId === undefined) {
+      const typeId = fenPieceToTypeId.get(char.toLowerCase());
+      if (typeId === undefined) {
         throw new ValidationError(`Invalid FEN piece: ${char}.`);
       }
 
@@ -222,8 +204,8 @@ function deserializePiecePlacement(placement: string): readonly PieceInstance[] 
 
       const owner = char === char.toUpperCase() ? 'white' : 'black';
       pieces.push({
-        id: `${owner}-${definitionId}-${String(file)}-${String(rank)}`,
-        definitionId,
+        id: `${owner}-${typeId}-${String(file)}-${String(rank)}`,
+        typeId: typeId,
         owner,
         position: { file, rank },
       });

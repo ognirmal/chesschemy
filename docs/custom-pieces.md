@@ -1,6 +1,6 @@
 # Custom Pieces
 
-Chesschemy variants are built from piece definitions, movement patterns, and
+Chesschemy variants are built from piece types, movement patterns, and
 JSON-friendly runtime state. The engine keeps rule resolution deterministic and
 leaves balance decisions to the variant author.
 
@@ -42,12 +42,12 @@ class Teleporter extends BasePiece {
 const teleporter = new Teleporter();
 ```
 
-Pass piece definition instances such as `teleporter` through
-`createVariantGame({ pieceDefinitions: [...] })` when assembling a variant.
+Pass piece type instances such as `teleporter` through
+`createCustomGame({ pieceTypes: [...] })` when assembling a variant.
 
 ## Add Placement Metadata
 
-Piece definitions can declare optional rank metadata for apps that validate
+Piece types can declare optional setup-rank metadata for apps that validate
 their own setup screens or variant builders. This metadata is descriptive: the
 engine validates the metadata shape, but it does not reject a game state because
 a piece instance is placed on another rank.
@@ -58,11 +58,11 @@ import { definePiece } from 'chesschemy/pieces';
 const guardian = definePiece({
   id: 'guardian',
   displayName: 'Guardian',
-  rank: 'backRank',
+  setupRank: 'backRank',
 });
 ```
 
-Allowed `rank` values are `'backRank'`, `'frontRank'`, or a positive integer.
+Allowed `setupRank` values are `'backRank'`, `'frontRank'`, or a positive integer.
 Piece instances still choose their concrete square with `position: { file,
 rank }`.
 
@@ -150,8 +150,8 @@ const freezeTower = new FreezeTower();
 Pieces with a `frozen` status generate no legal moves. Finite statuses tick down
 when their owner ends a turn.
 
-`PieceInstance.state` is JSON runtime state for a piece. Statuses are stored in
-`state.statuses`; `PieceStatus.data` is optional JSON metadata for an individual
+`Piece.state` is JSON runtime state for a piece. Statuses are stored in
+`state.statuses`; `StatusEffect.data` is optional JSON metadata for an individual
 status.
 
 Kings are immune to statuses and built-in effects. If an ability targets a king

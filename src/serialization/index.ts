@@ -1,2 +1,2 @@
 export * from './fen.js';
-export * from './serializeGameState.js';
+export * from './serialize-game.js';

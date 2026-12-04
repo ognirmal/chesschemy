@@ -1,1 +1,1 @@
-export * from './standardPreset.js';
+export * from './standard-preset.js';

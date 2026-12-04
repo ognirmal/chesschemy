@@ -10,9 +10,9 @@ export default defineConfig({
         'src/**/*.test.ts',
         'src/**/index.ts',
         'src/core/types.ts',
-        'src/abilities/abilityDefinition.ts',
-        'src/events/gameEvent.ts',
-        'src/movement/movementPattern.ts',
+        'src/abilities/ability-definition.ts',
+        'src/events/game-event.ts',
+        'src/movement/movement-pattern.ts',
         'src/rules/ruleset.ts',
       ],
       thresholds: {

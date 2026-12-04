@@ -1,4 +1,4 @@
-import type { Coordinate, GameState, PieceInstance, PlayerId } from '../../src/index.js';
+import type { Coordinate, GameState, Piece, PlayerId } from '../../src/index.js';
 import type { AbilityDefinition } from '../../src/abilities/index.js';
 import { addTargetStatus, setSourceAbilityCooldown } from '../../src/effects/index.js';
 import { definePiece } from '../../src/pieces/index.js';
@@ -9,7 +9,7 @@ import {
   hasPieceStatus,
   withAddedPieceStatus,
 } from '../../src/statuses/index.js';
-import { useAbility, validateAbility } from '../../src/abilities/index.js';
+import { activateAbility, validateAbility } from '../../src/abilities/index.js';
 
 describe('statuses', () => {
   it('blocks movement while frozen and expires after the frozen player ends a turn', () => {
@@ -35,7 +35,7 @@ describe('statuses', () => {
       [mage],
     );
 
-    const frozenState = useAbility(state, {
+    const frozenState = activateAbility(state, {
       pieceId: 'white-mage',
       abilityId: 'freeze',
       target: { file: 4, rank: 4 },
@@ -86,7 +86,7 @@ describe('statuses', () => {
       [mage],
     );
 
-    const nextState = useAbility(state, {
+    const nextState = activateAbility(state, {
       pieceId: 'white-mage',
       abilityId: 'blink',
     });
@@ -116,14 +116,14 @@ describe('statuses', () => {
 });
 
 function gameState(
-  pieces: readonly PieceInstance[],
-  pieceDefinitions: GameState['pieceDefinitions'] = [],
+  pieces: readonly Piece[],
+  pieceTypes: GameState['pieceTypes'] = [],
   activePlayer: PlayerId = 'white',
 ): GameState {
   return {
     board: { files: 8, ranks: 8 },
     pieces,
-    pieceDefinitions,
+    pieceTypes,
     turn: {
       activePlayer,
       fullMove: 1,
@@ -141,19 +141,14 @@ function gameState(
       },
     },
     history: [],
-    status: { kind: 'active' },
+    result: { kind: 'active' },
   };
 }
 
-function piece(
-  id: string,
-  definitionId: string,
-  owner: PlayerId,
-  position: Coordinate,
-): PieceInstance {
+function piece(id: string, typeId: string, owner: PlayerId, position: Coordinate): Piece {
   return {
     id,
-    definitionId,
+    typeId: typeId,
     owner,
     position,
   };

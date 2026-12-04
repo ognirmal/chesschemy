@@ -1,1 +1,1 @@
-export * from './gameEvent.js';
+export * from './game-event.js';

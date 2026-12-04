@@ -1,23 +1,17 @@
-import type { Coordinate, GameState, PieceInstance, PlayerId } from '../../src/index.js';
+import type { Coordinate, GameState, Piece, PlayerId } from '../../src/index.js';
 import { createGame } from '../../src/core/index.js';
 import { definePiece } from '../../src/pieces/index.js';
-import {
-  deserializeFen,
-  fen,
-  fromFen,
-  serializeFen,
-  STARTING_FEN,
-} from '../../src/serialization/index.js';
+import { parseFen, formatFen, STARTING_FEN } from '../../src/serialization/index.js';
 
 describe('FEN serialization', () => {
   it('serializes the standard initial position', () => {
-    expect(serializeFen(createGame())).toBe(STARTING_FEN);
-    expect(fen(createGame())).toBe(STARTING_FEN);
+    expect(formatFen(createGame())).toBe(STARTING_FEN);
+    expect(formatFen(createGame())).toBe(STARTING_FEN);
   });
 
   it('deserializes the standard initial position', () => {
-    const state = deserializeFen(STARTING_FEN);
-    const fromAlias = fromFen(STARTING_FEN);
+    const state = parseFen(STARTING_FEN);
+    const fromAlias = parseFen(STARTING_FEN);
 
     expect(state.board).toEqual({ files: 8, ranks: 8 });
     expect(fromAlias).toEqual(state);
@@ -51,41 +45,33 @@ describe('FEN serialization', () => {
       },
     );
 
-    const fen = serializeFen(state);
-    const restored = deserializeFen(fen);
+    const fen = formatFen(state);
+    const restored = parseFen(fen);
 
     expect(fen).toBe('4k3/8/8/3p4/8/8/8/R3K3 b Q d6 7 12');
-    expect(serializeFen(restored)).toBe(fen);
+    expect(formatFen(restored)).toBe(fen);
   });
 
   it('rejects malformed FEN strings', () => {
-    expect(() => deserializeFen('8/8/8/8/8/8/8/8 w - - 0')).toThrow(
-      'FEN must contain exactly 6 fields.',
-    );
-    expect(() => deserializeFen('8/8/8/8/8/8/8 w - - 0 1')).toThrow(
+    expect(() => parseFen('8/8/8/8/8/8/8/8 w - - 0')).toThrow('FEN must contain exactly 6 fields.');
+    expect(() => parseFen('8/8/8/8/8/8/8 w - - 0 1')).toThrow(
       'FEN piece placement must contain 8 ranks.',
     );
-    expect(() => deserializeFen('8/8/8/8/8/8/8/7x w - - 0 1')).toThrow('Invalid FEN piece: x.');
-    expect(() => deserializeFen('8/8/8/8/8/8/8/8 z - - 0 1')).toThrow(
-      'Invalid FEN active color: z.',
-    );
-    expect(() => deserializeFen('8/8/8/8/8/8/8/8 w KK - 0 1')).toThrow(
+    expect(() => parseFen('8/8/8/8/8/8/8/7x w - - 0 1')).toThrow('Invalid FEN piece: x.');
+    expect(() => parseFen('8/8/8/8/8/8/8/8 z - - 0 1')).toThrow('Invalid FEN active color: z.');
+    expect(() => parseFen('8/8/8/8/8/8/8/8 w KK - 0 1')).toThrow(
       'Invalid FEN castling rights: KK.',
     );
-    expect(() => deserializeFen('8/8/8/8/8/8/8/8 w - i9 0 1')).toThrow('Invalid FEN square: i9.');
-    expect(() => deserializeFen('8/8/8/8/8/8/8/8 w - - -1 1')).toThrow(
-      'Invalid FEN halfmove clock: -1.',
-    );
-    expect(() => deserializeFen('8/8/8/8/8/8/8/8 w - - 0 0')).toThrow(
-      'Invalid FEN fullmove number: 0.',
-    );
+    expect(() => parseFen('8/8/8/8/8/8/8/8 w - i9 0 1')).toThrow('Invalid FEN square: i9.');
+    expect(() => parseFen('8/8/8/8/8/8/8/8 w - - -1 1')).toThrow('Invalid FEN halfmove clock: -1.');
+    expect(() => parseFen('8/8/8/8/8/8/8/8 w - - 0 0')).toThrow('Invalid FEN fullmove number: 0.');
   });
 
   it('rejects states FEN cannot represent', () => {
     const wizard = definePiece({ id: 'wizard', displayName: 'Wizard' });
 
     expect(() =>
-      serializeFen({
+      formatFen({
         ...gameState(
           [
             piece('white-king', 'king', 'white', { file: 1, rank: 1 }),
@@ -94,12 +80,12 @@ describe('FEN serialization', () => {
           ],
           'white',
         ),
-        pieceDefinitions: [wizard],
+        pieceTypes: [wizard],
       }),
-    ).toThrow('FEN serialization does not support piece definition: wizard.');
+    ).toThrow('FEN serialization does not support piece type: wizard.');
 
     expect(() =>
-      serializeFen({
+      formatFen({
         ...gameState([
           piece('white-king', 'king', 'white', { file: 1, rank: 1 }),
           piece('black-king', 'king', 'black', { file: 8, rank: 8 }),
@@ -117,7 +103,7 @@ interface GameStateOptions {
 }
 
 function gameState(
-  pieces: readonly PieceInstance[],
+  pieces: readonly Piece[],
   activePlayer: PlayerId = 'white',
   options: GameStateOptions = {},
 ): GameState {
@@ -144,19 +130,14 @@ function gameState(
         : { enPassantTarget: options.enPassantTarget }),
     },
     history: [],
-    status: { kind: 'active' },
+    result: { kind: 'active' },
   };
 }
 
-function piece(
-  id: string,
-  definitionId: string,
-  owner: PlayerId,
-  position: Coordinate,
-): PieceInstance {
+function piece(id: string, typeId: string, owner: PlayerId, position: Coordinate): Piece {
   return {
     id,
-    definitionId,
+    typeId: typeId,
     owner,
     position,
   };

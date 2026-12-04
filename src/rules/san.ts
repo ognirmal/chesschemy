@@ -1,11 +1,11 @@
-import { sameCoordinate } from '../core/coordinates.js';
+import { isSameCoordinate } from '../core/coordinates.js';
 import { ValidationError } from '../core/errors.js';
 import { formatSquare } from '../core/squares.js';
-import type { GameState, PieceInstance, PseudoLegalMove } from '../core/types.js';
-import { applyMove } from './applyMove.js';
-import { getGameOutcome } from './gameOutcome.js';
-import { isKingInCheck } from './attackDetection.js';
-import { generateLegalMoves } from './legalMoveGeneration.js';
+import type { GameState, Piece, Move } from '../core/types.js';
+import { applyMove } from './apply-move.js';
+import { getGameOutcome } from './game-outcome.js';
+import { isInCheck } from './attack-detection.js';
+import { generateLegalMoves } from './legal-move-generation.js';
 
 const sanPieceLetters: Readonly<Record<string, string>> = {
   bishop: 'B',
@@ -22,7 +22,7 @@ const promotionByLetter: Readonly<Record<string, string>> = {
   R: 'rook',
 };
 
-export function moveSan(state: GameState, san: string): PseudoLegalMove {
+export function parseSan(state: GameState, san: string): Move {
   const normalizedSan = normalizeSan(san);
   const matches = generateLegalMoves(state).filter(
     (move) => normalizeSan(formatSanBody(state, move)) === normalizedSan,
@@ -39,11 +39,11 @@ export function moveSan(state: GameState, san: string): PseudoLegalMove {
   throw new ValidationError(`SAN move is not legal: ${san}`);
 }
 
-export function formatSan(state: GameState, move: PseudoLegalMove): string {
+export function formatSan(state: GameState, move: Move): string {
   return withCheckSuffix(state, move, formatSanBody(state, move));
 }
 
-function formatSanBody(state: GameState, move: PseudoLegalMove): string {
+function formatSanBody(state: GameState, move: Move): string {
   const piece = findMovingPiece(state, move);
 
   if (move.castleSide === 'kingSide') {
@@ -54,41 +54,39 @@ function formatSanBody(state: GameState, move: PseudoLegalMove): string {
     return 'O-O-O';
   }
 
-  const pieceLetter = sanPieceLetters[piece.definitionId] ?? '';
+  const pieceLetter = sanPieceLetters[piece.typeId] ?? '';
   const capture = isCapture(state, move);
   const disambiguation =
-    piece.definitionId === 'pawn'
+    piece.typeId === 'pawn'
       ? capture
         ? formatSquare(move.from)[0]
         : ''
       : getDisambiguation(state, move, piece, pieceLetter);
   const promotion =
-    move.promotionDefinitionId === undefined
-      ? ''
-      : `=${sanPieceLetters[move.promotionDefinitionId] ?? ''}`;
+    move.promotionTypeId === undefined ? '' : `=${sanPieceLetters[move.promotionTypeId] ?? ''}`;
   const destination = formatSquare(move.to);
   const captureMarker = capture ? 'x' : '';
   return [pieceLetter, disambiguation, captureMarker, destination, promotion].join('');
 }
 
-export function parseSanMoveInput(state: GameState, san: string): PseudoLegalMove {
+export function parseMoveNotation(state: GameState, san: string): Move {
   const normalizedSan = normalizeSan(san);
 
   if (isCoordinateMove(normalizedSan)) {
     return parseCoordinateMoveInput(state, normalizedSan);
   }
 
-  return moveSan(state, normalizedSan);
+  return parseSan(state, normalizedSan);
 }
 
-function parseCoordinateMoveInput(state: GameState, input: string): PseudoLegalMove {
+function parseCoordinateMoveInput(state: GameState, input: string): Move {
   const from = input.slice(0, 2);
   const to = input.slice(2, 4);
   const promotionLetter = input.slice(4).toUpperCase();
-  const promotionDefinitionId =
+  const promotionTypeId =
     promotionLetter.length === 0 ? undefined : promotionByLetter[promotionLetter];
 
-  if (promotionLetter.length > 0 && promotionDefinitionId === undefined) {
+  if (promotionLetter.length > 0 && promotionTypeId === undefined) {
     throw new ValidationError(`Invalid promotion piece: ${promotionLetter}`);
   }
 
@@ -96,7 +94,7 @@ function parseCoordinateMoveInput(state: GameState, input: string): PseudoLegalM
     (move) =>
       formatSquare(move.from) === from &&
       formatSquare(move.to) === to &&
-      optionalValueMatches(move.promotionDefinitionId, promotionDefinitionId),
+      optionalValueMatches(move.promotionTypeId, promotionTypeId),
   );
 
   if (matches.length === 1 && matches[0] !== undefined) {
@@ -106,7 +104,7 @@ function parseCoordinateMoveInput(state: GameState, input: string): PseudoLegalM
   throw new ValidationError(`Coordinate move is not legal: ${input}`);
 }
 
-function findMovingPiece(state: GameState, move: PseudoLegalMove): PieceInstance {
+function findMovingPiece(state: GameState, move: Move): Piece {
   const piece = state.pieces.find((candidate) => candidate.id === move.pieceId);
 
   if (piece === undefined) {
@@ -116,28 +114,28 @@ function findMovingPiece(state: GameState, move: PseudoLegalMove): PieceInstance
   return piece;
 }
 
-function isCapture(state: GameState, move: PseudoLegalMove): boolean {
+function isCapture(state: GameState, move: Move): boolean {
   return (
     move.enPassantCaptureSquare !== undefined ||
-    state.pieces.some((piece) => sameCoordinate(piece.position, move.to))
+    state.pieces.some((piece) => isSameCoordinate(piece.position, move.to))
   );
 }
 
 function getDisambiguation(
   state: GameState,
-  move: PseudoLegalMove,
-  piece: PieceInstance,
+  move: Move,
+  piece: Piece,
   pieceLetter: string,
 ): string {
   const competingMoves = generateLegalMoves(state).filter((candidate) => {
-    if (candidate.pieceId === move.pieceId || !sameCoordinate(candidate.to, move.to)) {
+    if (candidate.pieceId === move.pieceId || !isSameCoordinate(candidate.to, move.to)) {
       return false;
     }
 
     const candidatePiece = state.pieces.find((other) => other.id === candidate.pieceId);
     return (
       candidatePiece?.owner === piece.owner &&
-      sanPieceLetters[candidatePiece.definitionId] === pieceLetter
+      sanPieceLetters[candidatePiece.typeId] === pieceLetter
     );
   });
 
@@ -159,7 +157,7 @@ function getDisambiguation(
   return formatSquare(move.from);
 }
 
-function withCheckSuffix(state: GameState, move: PseudoLegalMove, san: string): string {
+function withCheckSuffix(state: GameState, move: Move, san: string): string {
   const nextState = applyMove(state, move);
   const outcome = getGameOutcome(nextState);
 
@@ -167,7 +165,7 @@ function withCheckSuffix(state: GameState, move: PseudoLegalMove, san: string): 
     return `${san}#`;
   }
 
-  return outcome.kind === 'active' && isKingInCheck(nextState, nextState.turn.activePlayer)
+  return outcome.kind === 'active' && isInCheck(nextState, nextState.turn.activePlayer)
     ? `${san}+`
     : san;
 }

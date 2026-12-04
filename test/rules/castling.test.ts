@@ -1,12 +1,6 @@
-import type {
-  Coordinate,
-  GameState,
-  PieceInstance,
-  PlayerId,
-  PseudoLegalMove,
-} from '../../src/index.js';
+import type { Coordinate, GameState, Piece, PlayerId, Move } from '../../src/index.js';
 import { generateLegalMoves } from '../../src/rules/index.js';
-import { applyMove } from '../../src/rules/applyMove.js';
+import { applyMove } from '../../src/rules/apply-move.js';
 
 describe('castling', () => {
   it('generates king-side and queen-side castling when rights, path, and attacks allow it', () => {
@@ -117,7 +111,7 @@ describe('castling', () => {
   });
 });
 
-function gameState(pieces: readonly PieceInstance[], activePlayer: PlayerId = 'white'): GameState {
+function gameState(pieces: readonly Piece[], activePlayer: PlayerId = 'white'): GameState {
   return {
     board: { files: 8, ranks: 8 },
     pieces,
@@ -138,25 +132,20 @@ function gameState(pieces: readonly PieceInstance[], activePlayer: PlayerId = 'w
       },
     },
     history: [],
-    status: { kind: 'active' },
+    result: { kind: 'active' },
   };
 }
 
-function piece(
-  id: string,
-  definitionId: string,
-  owner: PlayerId,
-  position: Coordinate,
-): PieceInstance {
+function piece(id: string, typeId: string, owner: PlayerId, position: Coordinate): Piece {
   return {
     id,
-    definitionId,
+    typeId: typeId,
     owner,
     position,
   };
 }
 
-function move(pieceId: string, from: Coordinate, to: Coordinate): PseudoLegalMove {
+function move(pieceId: string, from: Coordinate, to: Coordinate): Move {
   return {
     kind: 'move',
     pieceId,

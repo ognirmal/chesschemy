@@ -7,8 +7,8 @@ Chesschemy exposes the package root and domain subpaths through `package.json`.
 Import from these entry points:
 
 ```ts
-import { Game, move } from 'chesschemy';
-import { useAbility } from 'chesschemy/abilities';
+import { createGame, makeMove } from 'chesschemy';
+import { activateAbility } from 'chesschemy/abilities';
 import { stepper } from 'chesschemy/movement';
 ```
 
@@ -21,20 +21,20 @@ The package root exposes the simple API plus a few common extension helpers:
 
 ```ts
 import {
-  Game,
-  createVariantGame,
+  createGame,
+  createCustomGame,
   definePiece,
-  move,
-  moves,
-  fen,
-  fromFen,
-  save,
-  load,
-  useAbility,
+  makeMove,
+  getLegalDestinations,
+  formatFen,
+  parseFen,
+  serializeGame,
+  deserializeGame,
+  activateAbility,
 } from 'chesschemy';
 ```
 
-Use subpaths for the full engine APIs and verbose compatibility names.
+Use subpaths for the full engine APIs.
 
 ## Core
 
@@ -42,23 +42,22 @@ Subpath: `chesschemy/core`
 
 Primary values:
 
-- `Game(options?)`: concise alias for creating and validating a standard game.
 - `createGame(options?)`: create and validate a standard game or validate a
   supplied initial state.
-- `createVariantGame(options)`: create and validate a custom two-player,
+- `createCustomGame(options)`: create and validate a custom two-player,
   king-based variant state.
 - `ValidationError`: thrown by fail-fast APIs when input is invalid.
 - Coordinate helpers: `coordinateKey`, `isCoordinateInsideBoard`,
-  `sameCoordinate`.
+  `isSameCoordinate`.
 - Square helpers: `parseSquare`, `formatSquare`, `toCoordinate`.
-- State types: `GameState`, `PieceInstance`, `Coordinate`, `BoardDimensions`,
-  `TurnState`, `GameStatus`, `MoveAction`, `AbilityAction`, `PseudoLegalMove`,
+- State types: `GameState`, `Piece`, `Coordinate`, `BoardDimensions`,
+  `TurnState`, `GameResult`, `MoveAction`, `AbilityAction`, `Move`,
   `StandardChessState`, `AlgebraicSquare`, `SquareInput`, and related aliases.
 
 ```ts
-import { Game, formatSquare, isCoordinateInsideBoard, parseSquare } from 'chesschemy/core';
+import { createGame, formatSquare, isCoordinateInsideBoard, parseSquare } from 'chesschemy/core';
 
-const game = Game();
+const game = createGame();
 const onBoard = isCoordinateInsideBoard({ file: 5, rank: 4 }, game.board);
 const e4 = parseSquare('e4');
 const square = formatSquare(e4);
@@ -74,24 +73,17 @@ Subpath: `chesschemy/rules`
 Move APIs:
 
 - `generateLegalMoves(state, options?)`: all legal moves for a player.
-- `validateMove(state, input)`: returns a discriminated validation result.
-- `makeMove(state, input)`: validates, applies, resolves triggered abilities,
-  updates status, and returns the next state.
-- `validateMoveFromSquare(state, input)`: validate a move by `from` and `to`
-  squares without looking up piece IDs in application code.
-- `makeMoveFromSquare(state, input)`: apply a validated square-based move.
-- `validate(state, from, to, options?)`: concise square-based validation.
-- `move(state, from, to, options?)`: concise square-based move application.
-- `validate(state, sanOrCoordinateMove)`: validate SAN such as `Nf3` or
-  coordinate notation such as `e2e4`.
-- `move(state, sanOrCoordinateMove)`: apply a one-string move.
+- `validateMove(state, ...)`: returns a discriminated validation result.
+- `makeMove(state, ...)`: validates, applies, resolves triggered abilities,
+  updates the result, and returns the next state.
+- Both accept a piece input (`{ pieceId, to }`), a square input
+  (`{ from, to }`), `from, to, options?`, or a SAN / coordinate string.
 - `formatSan(state, move)`: format a legal move as SAN.
-- `moveSan(state, san)`: resolve SAN to the matching legal move.
+- `parseSan(state, san)`: resolve SAN to the matching legal move.
 
 Check and outcome APIs:
 
-- `isKingInCheck(state, playerId)`
-- `isCheck(state, playerId?)`
+- `isInCheck(state, playerId?)`
 - `isSquareAttacked(state, square, byPlayer)`
 - `isCheckmate(state, playerId?)`
 - `isStalemate(state, playerId?)`
@@ -100,19 +92,19 @@ Check and outcome APIs:
 - `standardRuleset`
 
 ```ts
-import { makeMove, move, validateMove } from 'chesschemy/rules';
+import { makeMove, validateMove } from 'chesschemy/rules';
 
 const input = { pieceId: 'white-pawn-5', to: { file: 5, rank: 4 } };
 const result = validateMove(game, input);
 
 const nextGame = result.valid ? makeMove(game, input) : game;
-const nextGameBySquare = move(game, 'e2', 'e4');
-const nextGameBySan = move(game, 'Nf3');
+const nextGameBySquare = makeMove(game, 'e2', 'e4');
+const nextGameBySan = makeMove(game, 'Nf3');
 ```
 
 `makeMove` throws `ValidationError` when the input does not match exactly one
-legal move. `move` follows the same validation rules after resolving the piece
-on the `from` square.
+legal move. Square inputs follow the same rules after resolving the piece on the
+`from` square.
 
 ## Queries
 
@@ -121,7 +113,6 @@ Subpath: `chesschemy/queries`
 Use query helpers for UI selection, move highlighting, and board inspection:
 
 - `getPieceAt(state, square)`
-- `pieceAt(state, square)`
 - `getPieceById(state, pieceId)`
 - `getPiecesForPlayer(state, playerId)`
 - `getActivePlayerPieces(state)`
@@ -129,16 +120,15 @@ Use query helpers for UI selection, move highlighting, and board inspection:
 - `isOccupiedByPlayer(state, square, playerId)`
 - `isOccupiedByOpponent(state, square, playerId?)`
 - `getLegalMovesForPiece(state, pieceId)`
-- `getLegalMovesForSquare(state, square)`
-- `legalMoves(state, square)`
-- `moves(state, square)`
+- `getLegalMoves(state, square)`
+- `getLegalDestinations(state, square)`
 - `getLegalDestinationsForPiece(state, pieceId)`
 
 ```ts
-import { moves, pieceAt } from 'chesschemy/queries';
+import { getLegalDestinations, getPieceAt } from 'chesschemy/queries';
 
-const selected = pieceAt(game, 'e2');
-const destinations = moves(game, 'e2');
+const selected = getPieceAt(game, 'e2');
+const destinations = getLegalDestinations(game, 'e2');
 ```
 
 ## Pieces
@@ -147,12 +137,12 @@ Subpath: `chesschemy/pieces`
 
 Piece APIs define reusable behavior for custom variants:
 
-- `BasePiece`: class base for custom piece definitions.
-- `definePiece(config)`: compact helper for small `PieceDefinition` objects.
+- `BasePiece`: class base for custom piece types.
+- `definePiece(config)`: compact helper for small `PieceType` objects.
 - `PieceRegistry`: small registry with duplicate-id validation.
-- `standardPieces`: built-in definitions for `king`, `queen`, `rook`,
+- `standardPieceTypes`: built-in definitions for `king`, `queen`, `rook`,
   `bishop`, `knight`, and `pawn`.
-- Types: `PieceDefinition`, `DefinePieceConfig`, `PieceRankPosition`.
+- Types: `PieceType`, `DefinePieceConfig`, `SetupRank`.
 
 Choose the definition style by complexity:
 
@@ -162,7 +152,7 @@ Choose the definition style by complexity:
 - Use `definePiece` for simple pieces with static movements, static abilities,
   or one or two concise callbacks.
 - Use `PieceRegistry` when application code needs explicit registration and
-  lookup outside `createVariantGame`.
+  lookup outside `createCustomGame`.
 
 ```ts
 import type { MoveCandidate, PieceBehaviorContext } from 'chesschemy/movement';
@@ -187,7 +177,7 @@ import { definePiece } from 'chesschemy/pieces';
 const camel = definePiece({
   id: 'camel',
   displayName: 'Camel',
-  rank: 'frontRank',
+  setupRank: 'frontRank',
   movements: [
     leaper({
       offsets: [
@@ -204,7 +194,7 @@ const camel = definePiece({
 Standard chess piece movement is implemented by the rules engine. Custom pieces
 use their own movement definitions.
 
-`rank` is optional placement metadata for variant setup UIs and app-level
+`setupRank` is optional placement metadata for variant setup UIs and app-level
 validation. It accepts `'backRank'`, `'frontRank'`, or a positive integer. The
 engine validates the metadata shape but leaves actual placement enforcement to
 application code.
@@ -238,7 +228,7 @@ Subpath: `chesschemy/abilities`
 Ability APIs:
 
 - `validateAbility(state, input)`: validate an active ability without throwing.
-- `useAbility(state, input)`: validate and apply an active ability.
+- `activateAbility(state, input)`: validate and apply an active ability.
 - `canCaptureTarget(state, attacker, targetPiece)`: evaluate passive capture
   hooks.
 - Types: `AbilityDefinition`, `AbilityInput`, `AbilityValidationResult`,
@@ -246,12 +236,12 @@ Ability APIs:
 
 Ability kinds:
 
-- `active`: called by application code with `useAbility`.
+- `active`: called by application code with `activateAbility`.
 - `passive`: always-on hooks such as `canCapture`.
 - `triggered`: resolved from deterministic engine events.
 
 ```ts
-import { useAbility } from 'chesschemy/abilities';
+import { activateAbility } from 'chesschemy/abilities';
 import { teleportSourceToTarget } from 'chesschemy/effects';
 
 const blink = {
@@ -262,7 +252,7 @@ const blink = {
   effects: [teleportSourceToTarget()],
 } as const;
 
-const nextGame = useAbility(game, {
+const nextGame = activateAbility(game, {
   pieceId: 'white-teleporter',
   abilityId: 'blink',
   target: { file: 6, rank: 5 },
@@ -297,7 +287,7 @@ Built-in effects do not mutate kings.
 
 Subpath: `chesschemy/statuses`
 
-Status APIs work with `PieceInstance.state.statuses`:
+Status APIs work with `Piece.state.statuses`:
 
 - `getPieceStatuses(piece)`
 - `getPieceStatus(piece, statusId)`
@@ -307,7 +297,7 @@ Status APIs work with `PieceInstance.state.statuses`:
 - `tickPieceStatuses(piece)`
 - `getAbilityCooldownStatusId(abilityId)`
 - `hasAbilityCooldown(piece, abilityId)`
-- Type: `PieceStatus`
+- Type: `StatusEffect`
 
 Finite statuses have positive integer `duration` values. Kings are status
 immune.
@@ -330,25 +320,21 @@ Subpath: `chesschemy/serialization`
 
 State snapshot APIs:
 
-- `save(state)`
-- `load(serialized, options?)`
-- `serializeGameState(state)`
-- `deserializeGameState(serialized, options?)`
+- `serializeGame(state)`
+- `deserializeGame(serialized, options?)`
 - `SERIALIZATION_VERSION`
-- Types: `SerializedGameState`, `SerializableGameState`,
-  `DeserializeGameStateOptions`.
+- Types: `SerializedGame`, `SerializableGame`,
+  `DeserializeGameOptions`.
 
 FEN APIs:
 
 - `STARTING_FEN`
-- `fen(state)`
-- `fromFen(fen)`
-- `serializeFen(state)`
-- `deserializeFen(fen)`
+- `formatFen(state)`
+- `parseFen(fen)`
 
-Use `save` for custom variants. The payload intentionally omits piece
-definitions, ability callbacks, and effect functions; pass definitions to `load`
-when restoring. Use `fen` for standard chess positions.
+Use `serializeGame` for custom variants. The payload intentionally omits piece
+definitions, ability callbacks, and effect functions; pass definitions to `deserializeGame`
+when restoring. Use `formatFen` for standard chess positions.
 
 ## Presets
 
@@ -357,7 +343,7 @@ Subpath: `chesschemy/presets`
 - `standardPreset`: creates the standard 8x8 starting state.
 - Type: `GamePreset`
 
-Most applications should call `Game()` instead of using the preset directly.
+Most applications should call `createGame()` instead of using the preset directly.
 
 ## Validation
 
@@ -367,7 +353,7 @@ Subpath: `chesschemy/validation`
   engine invariants.
 
 Validation currently enforces positive board dimensions, unique piece ids, known
-piece definitions, on-board placement, no overlapping pieces, JSON-friendly
+piece types, on-board placement, no overlapping pieces, JSON-friendly
 piece state, exactly two players, exactly one king per player, non-adjacent
 kings, and standard castling-state consistency when `state.standard` is present.
 

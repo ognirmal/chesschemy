@@ -83,7 +83,7 @@ examples.
 When documenting custom variants, include both kings and keep examples within
 the current two-player, king-based validation model.
 
-Use `save` and `load` for custom variants. Use `fen` and `fromFen` only for
+Use `serializeGame` and `deserializeGame` for custom variants. Use `formatFen` and `parseFen` only for
 standard chess positions.
 
 ## Release Notes

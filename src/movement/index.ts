@@ -1,2 +1,2 @@
-export * from './movementPattern.js';
-export * from './movementPrimitives.js';
+export * from './movement-pattern.js';
+export * from './movement-primitives.js';

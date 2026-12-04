@@ -10,9 +10,9 @@ export interface BoardDimensions {
   readonly ranks: number;
 }
 
-export interface PieceInstance {
+export interface Piece {
   readonly id: string;
-  readonly definitionId: string;
+  readonly typeId: string;
   readonly owner: PlayerId;
   readonly position: Coordinate;
   readonly state?: Record<string, unknown>;
@@ -32,13 +32,13 @@ export interface RulesetMetadata {
 
 export interface GameState {
   readonly board: BoardDimensions;
-  readonly pieces: readonly PieceInstance[];
-  readonly pieceDefinitions?: readonly import('../pieces/pieceDefinition.js').PieceDefinition[];
+  readonly pieces: readonly Piece[];
+  readonly pieceTypes?: readonly import('../pieces/piece-type.js').PieceType[];
   readonly turn: TurnState;
   readonly ruleset: RulesetMetadata;
   readonly standard?: StandardChessState;
   readonly history: readonly GameAction[];
-  readonly status: GameStatus;
+  readonly result: GameResult;
 }
 
 export type CastlingSide = 'kingSide' | 'queenSide';
@@ -53,7 +53,7 @@ export interface StandardChessState {
   readonly enPassantTarget?: Coordinate;
 }
 
-export type GameStatus =
+export type GameResult =
   | { readonly kind: 'active' }
   | { readonly kind: 'draw'; readonly reason: string }
   | { readonly kind: 'won'; readonly winner: PlayerId; readonly reason: string };
@@ -64,11 +64,11 @@ export interface MoveAction {
   readonly kind: 'move';
   readonly pieceId: string;
   readonly to: Coordinate;
-  readonly promotionDefinitionId?: string;
+  readonly promotionTypeId?: string;
   readonly castleSide?: CastlingSide;
 }
 
-export interface PseudoLegalMove extends MoveAction {
+export interface Move extends MoveAction {
   readonly from: Coordinate;
   readonly capturePieceId?: string;
   readonly enPassantCaptureSquare?: Coordinate;

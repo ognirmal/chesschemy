@@ -19,16 +19,16 @@ npm install
 ## 2. Create the Initial Game
 
 ```ts
-import { Game } from 'chesschemy';
+import { createGame } from 'chesschemy';
 
-let game = Game();
+let game = createGame();
 
 console.log(game.ruleset.displayName); // "Standard Chess"
 console.log(game.turn.activePlayer); // "white"
 console.log(game.pieces.length); // 32
 ```
 
-`Game()` returns an immutable `GameState`. Treat each move as producing a new
+`createGame()` returns an immutable `GameState`. Treat each move as producing a new
 state.
 
 ## 3. Understand Coordinates
@@ -54,11 +54,11 @@ Standard-board examples:
 Use query helpers instead of scanning arrays in application code.
 
 ```ts
-import { moves, pieceAt, turn } from 'chesschemy';
+import { getLegalDestinations, getPieceAt, getActivePlayer } from 'chesschemy';
 
-const activePlayer = turn(game);
-const whiteKing = pieceAt(game, 'e1');
-const pawnMoves = moves(game, 'e2');
+const activePlayer = getActivePlayer(game);
+const whiteKing = getPieceAt(game, 'e1');
+const pawnMoves = getLegalDestinations(game, 'e2');
 
 console.log(activePlayer);
 console.log(whiteKing?.id);
@@ -67,23 +67,23 @@ console.log(pawnMoves);
 
 Simple helpers:
 
-- `pieceAt(state, square)`
-- `moves(state, square)`
-- `turn(state)`
-- `result(state)`
+- `getPieceAt(state, square)`
+- `getLegalDestinations(state, square)`
+- `getActivePlayer(state)`
+- `getResult(state)`
 
 Use [Advanced API](advanced-api.md) for full move objects, occupancy checks,
 player-piece filtering, and piece-id queries.
 
 ## 5. Validate a Move Before Applying It
 
-`validate` is useful for UI flows where you want to show an error without
+`validateMove` is useful for UI flows where you want to show an error without
 throwing.
 
 ```ts
-import { validate } from 'chesschemy';
+import { validateMove } from 'chesschemy';
 
-const validation = validate(game, 'e2', 'e4');
+const validation = validateMove(game, 'e2', 'e4');
 
 if (!validation.valid) {
   console.error(validation.reason);
@@ -100,32 +100,32 @@ Validation checks:
 
 ## 6. Apply a Move
 
-Use `move` for normal application code. It validates the input, applies the
+Use `makeMove` for normal application code. It validates the input, applies the
 matched legal move, advances the turn, records history, and updates terminal
 status.
 
 ```ts
-import { move } from 'chesschemy';
+import { makeMove } from 'chesschemy';
 
-game = move(game, 'e2', 'e4');
+game = makeMove(game, 'e2', 'e4');
 
 console.log(game.turn.activePlayer); // "black"
 ```
 
-`move` also accepts one-string moves:
+`makeMove` also accepts one-string moves:
 
 ```ts
-game = move(game, 'Nf3'); // SAN
-game = move(game, 'e7e5'); // coordinate notation
+game = makeMove(game, 'Nf3'); // SAN
+game = makeMove(game, 'e7e5'); // coordinate notation
 ```
 
-If the move is invalid, `move` throws `ValidationError`.
+If the move is invalid, `makeMove` throws `ValidationError`.
 
 ```ts
 import { ValidationError } from 'chesschemy';
 
 try {
-  game = move(game, 'e7', 'e4');
+  game = makeMove(game, 'e7', 'e4');
 } catch (error) {
   if (error instanceof ValidationError) {
     console.error(error.message);
@@ -140,7 +140,7 @@ try {
 Promotion requires a promotion piece.
 
 ```ts
-game = move(game, 'a7', 'a8', { promotion: 'queen' });
+game = makeMove(game, 'a7', 'a8', { promotion: 'queen' });
 ```
 
 Allowed standard promotion pieces:
@@ -155,7 +155,7 @@ Allowed standard promotion pieces:
 Castling is submitted as a king move with `castleSide`.
 
 ```ts
-game = move(game, 'e1', 'g1', { castleSide: 'kingSide' });
+game = makeMove(game, 'e1', 'g1', { castleSide: 'kingSide' });
 ```
 
 The engine handles the rook move and clears castling rights.
@@ -165,25 +165,25 @@ The engine handles the rook move and clears castling rights.
 En passant is submitted like a normal pawn move to the en passant target square.
 
 ```ts
-game = move(game, 'e5', 'd6');
+game = makeMove(game, 'e5', 'd6');
 ```
 
 If the position has a valid en passant target, the captured pawn is removed.
 
 ## 8. Check Game Status
 
-After `move`, inspect `game.status`.
+After `makeMove`, inspect `game.result`.
 
 ```ts
-switch (game.status.kind) {
+switch (game.result.kind) {
   case 'active':
     console.log(`${game.turn.activePlayer} to move`);
     break;
   case 'won':
-    console.log(`${game.status.winner} won by ${game.status.reason}`);
+    console.log(`${game.result.winner} won by ${game.result.reason}`);
     break;
   case 'draw':
-    console.log(`Draw by ${game.status.reason}`);
+    console.log(`Draw by ${game.result.reason}`);
     break;
 }
 ```
@@ -197,52 +197,52 @@ Current automatic terminal statuses:
 ## 9. Minimal Game Loop
 
 ```ts
-import { Game, move, moves, validate } from 'chesschemy';
+import { createGame, makeMove, getLegalDestinations, validateMove } from 'chesschemy';
 
-let game = Game();
+let game = createGame();
 
 function playMove(from: string, to: string): void {
-  const validation = validate(game, from, to);
+  const validation = validateMove(game, from, to);
 
   if (!validation.valid) {
     console.error(validation.reason);
     return;
   }
 
-  game = move(game, from, to);
-  console.log(game.status);
+  game = makeMove(game, from, to);
+  console.log(game.result);
 }
 
-console.log(moves(game, 'e2'));
+console.log(getLegalDestinations(game, 'e2'));
 playMove('e2', 'e4');
 ```
 
 This is enough to connect Chesschemy to a board UI:
 
 1. Render `game.pieces`.
-2. On piece selection, call `moves`.
-3. On destination selection, call `validate`.
-4. If valid, call `move` and replace your local state.
-5. Inspect `game.status` after every move.
+2. On piece selection, call `getLegalDestinations`.
+3. On destination selection, call `validateMove`.
+4. If valid, call `makeMove` and replace your local state.
+5. Inspect `game.result` after every move.
 
 ## 10. Save and Restore
 
-Use `save` for engine snapshots.
+Use `serializeGame` for engine snapshots.
 
 ```ts
-import { load, save } from 'chesschemy';
+import { deserializeGame, serializeGame } from 'chesschemy';
 
-const saved = save(game);
-const restored = load(saved);
+const saved = serializeGame(game);
+const restored = deserializeGame(saved);
 ```
 
 For standard chess interoperability, use FEN.
 
 ```ts
-import { fen, fromFen } from 'chesschemy';
+import { formatFen, parseFen } from 'chesschemy';
 
-const text = fen(game);
-const restoredFromFen = fromFen(text);
+const text = formatFen(game);
+const restoredFromFen = parseFen(text);
 ```
 
 FEN is limited to active standard chess positions. Use state serialization for
@@ -256,7 +256,7 @@ Chesschemy does not own the UI. A typical application loop is:
 2. Render pieces from `game.pieces`.
 3. Use query helpers to highlight legal destinations.
 4. Submit a square move or `AbilityInput`.
-5. Call `move` or `useAbility`.
+5. Call `makeMove` or `activateAbility`.
 6. Store and render the returned state.
 
 Next reads:
