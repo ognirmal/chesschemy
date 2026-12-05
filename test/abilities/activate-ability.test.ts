@@ -1,3 +1,5 @@
+import type { PieceType } from '../../src/index.js';
+import { chessState } from '../support/chess-state.js';
 import type { Coordinate, GameState, Piece, PlayerId } from '../../src/index.js';
 import type { AbilityDefinition } from '../../src/abilities/index.js';
 import { activateAbility, validateAbility } from '../../src/abilities/index.js';
@@ -393,23 +395,15 @@ describe('activateAbility', () => {
       displayName: 'Wizard',
       abilities: [blink],
     });
-    const state = {
-      ...gameState(
-        [
-          piece('alpha-wizard', 'wizard', 'alpha', { file: 4, rank: 4 }),
-          piece('alpha-king', 'king', 'alpha', { file: 1, rank: 1 }),
-          piece('beta-king', 'king', 'beta', { file: 8, rank: 8 }),
-        ],
-        [wizard],
-        'alpha',
-      ),
-      standard: {
-        castlingRights: {
-          alpha: { kingSide: false, queenSide: false },
-          beta: { kingSide: false, queenSide: false },
-        },
-      },
-    };
+    const state = chessState({
+      pieces: [
+        piece('alpha-wizard', 'wizard', 'alpha', { file: 4, rank: 4 }),
+        piece('alpha-king', 'king', 'alpha', { file: 1, rank: 1 }),
+        piece('beta-king', 'king', 'beta', { file: 8, rank: 8 }),
+      ],
+      pieceTypes: [wizard],
+      players: ['alpha', 'beta'],
+    });
 
     const nextState = activateAbility(state, {
       pieceId: 'alpha-wizard',
@@ -418,11 +412,11 @@ describe('activateAbility', () => {
     });
 
     expect(nextState.turn.activePlayer).toBe('beta');
-    expect(nextState.turn.fullMove).toBe(1);
+    expect(nextState.turn.number).toBe(1);
   });
 });
 
-function selfCheckState(pieceTypes: GameState['pieceTypes']): GameState {
+function selfCheckState(pieceTypes: readonly PieceType[]): GameState {
   return gameState(
     [
       piece('white-king', 'king', 'white', { file: 5, rank: 1 }),
@@ -436,32 +430,10 @@ function selfCheckState(pieceTypes: GameState['pieceTypes']): GameState {
 
 function gameState(
   pieces: readonly Piece[],
-  pieceTypes: GameState['pieceTypes'] = [],
+  pieceTypes: readonly PieceType[] = [],
   activePlayer: PlayerId = 'white',
 ): GameState {
-  return {
-    board: { files: 8, ranks: 8 },
-    pieces,
-    pieceTypes,
-    turn: {
-      activePlayer,
-      fullMove: 1,
-      halfMoveClock: 0,
-    },
-    ruleset: {
-      id: 'ability-test',
-      version: '0.2.0',
-      displayName: 'Ability Test',
-    },
-    standard: {
-      castlingRights: {
-        black: { kingSide: false, queenSide: false },
-        white: { kingSide: false, queenSide: false },
-      },
-    },
-    history: [],
-    result: { kind: 'active' },
-  };
+  return chessState({ pieces, pieceTypes, activePlayer });
 }
 
 function piece(id: string, typeId: string, owner: PlayerId, position: Coordinate): Piece {

@@ -139,7 +139,6 @@ class FreezeTower extends BasePiece {
   ];
 
   public override canMovePiece(_context: PieceBehaviorContext): boolean {
-    void _context;
     return false;
   }
 }
@@ -147,8 +146,9 @@ class FreezeTower extends BasePiece {
 const freezeTower = new FreezeTower();
 ```
 
-Pieces with a `frozen` status generate no legal moves. Finite statuses tick down
-when their owner ends a turn.
+Pieces with a `frozen` status generate no legal moves and cannot use active
+abilities; their passive and triggered abilities still work. Finite statuses tick
+down when their owner ends a turn. See [Abilities](abilities.md) for cooldowns.
 
 `Piece.state` is JSON runtime state for a piece. Statuses are stored in
 `state.statuses`; `StatusEffect.data` is optional JSON metadata for an individual

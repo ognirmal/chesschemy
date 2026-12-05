@@ -69,9 +69,18 @@ const freeze = {
 };
 ```
 
-Pieces with a `frozen` status generate no legal moves. Finite statuses tick down
-when their owner ends a turn and are removed when their duration reaches zero.
-Kings are immune to built-in statuses and effects.
+Finite statuses tick down when their owner ends a turn and are removed when
+their duration reaches zero. Kings are immune to built-in statuses and effects.
+
+The engine enforces these status rules, so abilities do not need their own
+`canActivate` checks for them:
+
+- A piece with a `frozen` status generates no moves and cannot use active
+  abilities. Passive and triggered abilities keep working, because they are not
+  actions the piece chooses to take.
+- A `cooldown:<abilityId>` status, added by `setSourceAbilityCooldown`, blocks that
+  one ability. It applies to active and triggered abilities, never passive ones,
+  and it does not affect the piece's other abilities.
 
 ## React To Events
 

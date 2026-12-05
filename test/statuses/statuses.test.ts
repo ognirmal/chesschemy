@@ -1,14 +1,12 @@
+import { addSourceStatus } from '../../src/effects/index.js';
+import type { PieceType } from '../../src/index.js';
+import { chessState } from '../support/chess-state.js';
 import type { Coordinate, GameState, Piece, PlayerId } from '../../src/index.js';
 import type { AbilityDefinition } from '../../src/abilities/index.js';
 import { addTargetStatus, setSourceAbilityCooldown } from '../../src/effects/index.js';
 import { definePiece } from '../../src/pieces/index.js';
 import { generateLegalMoves, makeMove } from '../../src/rules/index.js';
-import {
-  getPieceStatus,
-  hasAbilityCooldown,
-  hasPieceStatus,
-  withAddedPieceStatus,
-} from '../../src/statuses/index.js';
+import { getPieceStatus, hasAbilityCooldown, hasPieceStatus } from '../../src/statuses/index.js';
 import { activateAbility, validateAbility } from '../../src/abilities/index.js';
 
 describe('statuses', () => {
@@ -102,47 +100,30 @@ describe('statuses', () => {
       }),
     ).toEqual({
       valid: false,
-      reason: 'Ability blink cannot be activated.',
+      reason: 'Ability blink is on cooldown.',
     });
   });
 
-  it('does not add statuses to kings', () => {
+  it('does not let effects add statuses to immune pieces', () => {
     const king = piece('white-king', 'king', 'white', { file: 1, rank: 1 });
-    const nextKing = withAddedPieceStatus(king, { id: 'frozen', duration: 1 });
+    const state = gameState([king, piece('black-king', 'king', 'black', { file: 8, rank: 8 })]);
+    const next = addSourceStatus({ id: 'frozen', duration: 1 }).apply({
+      state,
+      source: king,
+      ability: { id: 'chill', kind: 'active', displayName: 'Chill', effects: [] },
+      action: { kind: 'ability', pieceId: king.id, abilityId: 'chill' },
+    });
 
-    expect(nextKing).toBe(king);
-    expect(hasPieceStatus(nextKing, 'frozen')).toBe(false);
+    expect(next).toBe(state);
   });
 });
 
 function gameState(
   pieces: readonly Piece[],
-  pieceTypes: GameState['pieceTypes'] = [],
+  pieceTypes: readonly PieceType[] = [],
   activePlayer: PlayerId = 'white',
 ): GameState {
-  return {
-    board: { files: 8, ranks: 8 },
-    pieces,
-    pieceTypes,
-    turn: {
-      activePlayer,
-      fullMove: 1,
-      halfMoveClock: 0,
-    },
-    ruleset: {
-      id: 'status-test',
-      version: '0.2.0',
-      displayName: 'Status Test',
-    },
-    standard: {
-      castlingRights: {
-        black: { kingSide: false, queenSide: false },
-        white: { kingSide: false, queenSide: false },
-      },
-    },
-    history: [],
-    result: { kind: 'active' },
-  };
+  return chessState({ pieces, pieceTypes, activePlayer });
 }
 
 function piece(id: string, typeId: string, owner: PlayerId, position: Coordinate): Piece {

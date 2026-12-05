@@ -1,3 +1,4 @@
+import { chessState } from '../support/chess-state.js';
 import type { Coordinate, GameState, Piece, PlayerId } from '../../src/index.js';
 import type { AbilityDefinition } from '../../src/abilities/index.js';
 import type { EffectContext } from '../../src/effects/index.js';
@@ -186,30 +187,8 @@ function effectContext(state: GameState, source: Piece, target?: Coordinate): Ef
   };
 }
 
-function gameState(pieces: readonly Piece[], pieceTypes: GameState['pieceTypes'] = []): GameState {
-  return {
-    board: { files: 8, ranks: 8 },
-    pieces,
-    pieceTypes,
-    turn: {
-      activePlayer: 'white',
-      fullMove: 1,
-      halfMoveClock: 0,
-    },
-    ruleset: {
-      id: 'effect-test',
-      version: '0.3.0',
-      displayName: 'Effect Test',
-    },
-    standard: {
-      castlingRights: {
-        black: { kingSide: false, queenSide: false },
-        white: { kingSide: false, queenSide: false },
-      },
-    },
-    history: [],
-    result: { kind: 'active' },
-  };
+function gameState(pieces: readonly Piece[], pieceTypes: readonly PieceType[] = []): GameState {
+  return chessState({ pieces, pieceTypes });
 }
 
 function piece(

@@ -13,7 +13,7 @@ export default defineConfig({
         'src/abilities/ability-definition.ts',
         'src/events/game-event.ts',
         'src/movement/movement-pattern.ts',
-        'src/rules/ruleset.ts',
+        'src/core/mode.ts',
       ],
       thresholds: {
         statements: 90,

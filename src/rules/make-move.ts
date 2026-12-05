@@ -1,21 +1,12 @@
-import type {
-  CastlingSide,
-  Coordinate,
-  GameState,
-  GameResult,
-  Piece,
-  Move,
-} from '../core/types.js';
-import { isSameCoordinate } from '../core/coordinates.js';
+import { isCoordinateInsideBoard, isSameCoordinate } from '../core/coordinates.js';
 import { ValidationError } from '../core/errors.js';
-import { isCoordinateInsideBoard } from '../core/coordinates.js';
 import { toCoordinate } from '../core/squares.js';
 import type { SquareInput } from '../core/squares.js';
-import { resolveTriggeredAbilities } from '../events/resolve-triggered-abilities.js';
-import { applyMove, getMoveEvents } from './apply-move.js';
-import { getGameOutcome } from './game-outcome.js';
+import type { CastlingSide, Coordinate, GameState, Move } from '../core/types.js';
+import { findPieceAt } from '../movement/occupancy.js';
+import { applyAction, checkActionWindow } from './apply-action.js';
+import { toMoveAction } from './apply-move.js';
 import { generateLegalMoves } from './legal-move-generation.js';
-import { parseMoveNotation } from './san.js';
 
 export interface MoveInput {
   readonly pieceId: string;
@@ -86,7 +77,7 @@ export function validateMove(
   }
 
   try {
-    return { valid: true, move: parseMoveNotation(state, first) };
+    return { valid: true, move: parseNotation(state, first) };
   } catch (error) {
     return { valid: false, reason: error instanceof Error ? error.message : 'Move is not legal.' };
   }
@@ -119,7 +110,7 @@ export function makeMove(
     throw new ValidationError(validation.reason);
   }
 
-  return applyValidatedMove(state, validation.move);
+  return applyAction(state, toMoveAction(validation.move));
 }
 
 function isMoveInput(value: SquareInput | MoveInput | MoveFromSquareInput): value is MoveInput {
@@ -133,12 +124,12 @@ function isMoveFromSquareInput(
 }
 
 function validatePieceMove(state: GameState, input: MoveInput): MoveValidationResult {
-  if (state.result.kind !== 'active') {
-    return {
-      valid: false,
-      reason: 'Cannot move after the game has ended.',
-    };
+  const blocked = checkActionWindow(state, { kind: 'move' });
+  if (blocked !== undefined) {
+    return { valid: false, reason: blocked };
   }
+
+  const playerId = state.turn.awaiting?.player ?? state.turn.activePlayer;
 
   const piece = state.pieces.find((candidate) => candidate.id === input.pieceId);
   if (piece === undefined) {
@@ -148,7 +139,7 @@ function validatePieceMove(state: GameState, input: MoveInput): MoveValidationRe
     };
   }
 
-  if (piece.owner !== state.turn.activePlayer) {
+  if (piece.owner !== playerId) {
     return {
       valid: false,
       reason: `Piece ${input.pieceId} does not belong to the active player.`,
@@ -168,7 +159,9 @@ function validatePieceMove(state: GameState, input: MoveInput): MoveValidationRe
     to,
   };
 
-  const matches = generateLegalMoves(state).filter((move) => isMoveMatch(move, normalizedInput));
+  const matches = generateLegalMoves(state, { playerId }).filter((move) =>
+    isMoveMatch(move, normalizedInput),
+  );
   if (matches.length === 1) {
     const matchedMove = matches[0];
     if (matchedMove === undefined) {
@@ -192,7 +185,7 @@ function validatePieceMove(state: GameState, input: MoveInput): MoveValidationRe
   }
 
   if (normalizedInput.promotionTypeId === undefined) {
-    const promotionMatches = generateLegalMoves(state).filter((move) =>
+    const promotionMatches = generateLegalMoves(state, { playerId }).filter((move) =>
       isMoveMatchIgnoringPromotion(move, normalizedInput),
     );
 
@@ -220,7 +213,7 @@ function validateSquareMove(state: GameState, input: MoveFromSquareInput): MoveV
     };
   }
 
-  const piece = findPieceAt(state, from);
+  const piece = findPieceAt(state.pieces, from);
   if (piece === undefined) {
     return {
       valid: false,
@@ -256,10 +249,6 @@ function optionalValueMatches<TValue>(
   return moveValue === undefined;
 }
 
-function findPieceAt(state: GameState, coordinate: Coordinate): Piece | undefined {
-  return state.pieces.find((piece) => isSameCoordinate(piece.position, coordinate));
-}
-
 function toOptionalCoordinate(square: SquareInput): Coordinate | undefined {
   try {
     return toCoordinate(square);
@@ -270,11 +259,6 @@ function toOptionalCoordinate(square: SquareInput): Coordinate | undefined {
 
 function formatSquareInput(square: SquareInput): string {
   return typeof square === 'string' ? square : `${String(square.file)},${String(square.rank)}`;
-}
-
-function applyValidatedMove(state: GameState, move: Move): GameState {
-  const movedState = applyMove(state, move);
-  return withUpdatedStatus(resolveTriggeredAbilities(movedState, getMoveEvents(state, move)));
 }
 
 function toMoveFromSquareInput(
@@ -292,34 +276,11 @@ function toMoveFromSquareInput(
   };
 }
 
-function withUpdatedStatus(state: GameState): GameState {
-  return {
-    ...state,
-    result: getStatusFromOutcome(state),
-  };
-}
-
-function getStatusFromOutcome(state: GameState): GameResult {
-  const outcome = getGameOutcome(state);
-
-  switch (outcome.kind) {
-    case 'active':
-      return { kind: 'active' };
-    case 'checkmate':
-      return {
-        kind: 'won',
-        winner: outcome.winner,
-        reason: 'checkmate',
-      };
-    case 'stalemate':
-      return {
-        kind: 'draw',
-        reason: 'stalemate',
-      };
-    case 'insufficientMaterial':
-      return {
-        kind: 'draw',
-        reason: 'insufficient-material',
-      };
+function parseNotation(state: GameState, notation: string): Move {
+  const rules = state.mode.rules;
+  if (rules?.parseNotation === undefined) {
+    throw new ValidationError(`Mode ${state.mode.id} has no move notation.`);
   }
+
+  return rules.parseNotation(state, notation);
 }

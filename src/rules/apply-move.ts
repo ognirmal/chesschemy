@@ -1,141 +1,81 @@
 import { ValidationError } from '../core/errors.js';
-import type {
-  Coordinate,
-  GameState,
-  MoveAction,
-  Piece,
-  PlayerId,
-  Move,
-  StandardChessState,
-} from '../core/types.js';
+import type { Resolution } from '../core/mode.js';
+import type { GameState, Move, MoveAction, Piece } from '../core/types.js';
+import { getChangeEvents } from '../events/change-events.js';
 import type { GameEvent } from '../events/game-event.js';
 import { findPieceAt } from '../movement/occupancy.js';
-import { getCastlingRookMove, updateCastlingRights } from './castling.js';
+import { isRoyalPiece } from '../pieces/piece-type.js';
+import { endTurn } from './turn-flow.js';
 
-const allowedPromotionTypeIds = new Set(['queen', 'rook', 'bishop', 'knight']);
-
-export function applyMove(state: GameState, move: Move): GameState {
-  const movingPiece = state.pieces.find((piece) => piece.id === move.pieceId);
-
-  if (movingPiece === undefined) {
+/** Moves the pieces and updates mode data, without ending the turn. */
+export function performMove(state: GameState, move: Move): Resolution {
+  const mover = state.pieces.find((piece) => piece.id === move.pieceId);
+  if (mover === undefined) {
     throw new ValidationError(`Cannot move unknown piece: ${move.pieceId}`);
   }
 
-  validatePromotion(movingPiece, move, state.board.ranks);
+  state.mode.rules?.validateMove?.(state, move);
 
-  const capturedPiece = findCapturedPiece(state, move);
-  if (capturedPiece?.owner === movingPiece.owner) {
-    throw new ValidationError(`Cannot capture a friendly piece: ${capturedPiece.id}`);
+  const captured = findCapturedPiece(state, move);
+  if (captured?.owner === mover.owner) {
+    throw new ValidationError(`Cannot capture a friendly piece: ${captured.id}`);
   }
 
-  if (capturedPiece?.typeId === 'king') {
-    throw new ValidationError(`Cannot capture a king: ${capturedPiece.id}`);
+  if (
+    captured !== undefined &&
+    state.mode.rules?.protectsRoyals !== false &&
+    isRoyalPiece(state, captured)
+  ) {
+    throw new ValidationError(`Cannot capture a king: ${captured.id}`);
   }
 
-  const nextPieces = state.pieces
-    .filter((piece) => piece.id !== capturedPiece?.id)
-    .map((piece) => movePieceForAction(state, movingPiece, piece, move));
+  const pieces = state.pieces
+    .filter((piece) => piece.id !== captured?.id)
+    .map((piece) => {
+      if (piece.id === mover.id) {
+        return { ...piece, typeId: move.promotionTypeId ?? piece.typeId, position: move.to };
+      }
 
-  const nextStandard = updateStandardChessState(state, movingPiece, capturedPiece, move);
-
-  return {
-    ...state,
-    pieces: nextPieces,
-    ...(nextStandard === undefined ? {} : { standard: nextStandard }),
-    turn: {
-      activePlayer: getNextPlayer(state, movingPiece.owner),
-      fullMove: movingPiece.owner === 'black' ? state.turn.fullMove + 1 : state.turn.fullMove,
-      halfMoveClock: shouldResetHalfMoveClock(movingPiece, capturedPiece)
-        ? 0
-        : state.turn.halfMoveClock + 1,
-    },
-    history: [...state.history, toMoveAction(move)],
-  };
-}
-
-export function getMoveEvents(state: GameState, move: Move): readonly GameEvent[] {
-  const movingPiece = state.pieces.find((piece) => piece.id === move.pieceId);
-
-  if (movingPiece === undefined) {
-    throw new ValidationError(`Cannot build move events for unknown piece: ${move.pieceId}`);
-  }
-
-  const action = toMoveAction(move);
-  const capturedPiece = findCapturedPiece(state, move);
-  const events: GameEvent[] = [
-    { kind: 'action:accepted', action },
-    {
-      kind: 'piece:moved',
-      action,
-      piece: movingPiece,
-      from: move.from,
-      to: move.to,
-    },
-  ];
-
-  if (capturedPiece !== undefined) {
-    events.push({
-      kind: 'piece:captured',
-      piece: capturedPiece,
-      byPiece: movingPiece,
-      at: capturedPiece.position,
+      return piece.id === move.companion?.pieceId
+        ? { ...piece, position: move.companion.to }
+        : piece;
     });
-  }
 
-  events.push({
-    kind: 'turn:ended',
-    previousPlayer: movingPiece.owner,
-    nextPlayer: getNextPlayer(state, movingPiece.owner),
-  });
+  const resetsClock =
+    state.mode.rules?.resetsHalfMoveClock?.(state, move, captured) ?? captured !== undefined;
 
-  return events;
-}
-
-function movePiece(piece: Piece, move: Move): Piece {
-  return {
-    ...piece,
-    typeId: move.promotionTypeId ?? piece.typeId,
-    position: move.to,
+  const moved: GameState = {
+    ...state,
+    pieces,
+    data: state.mode.rules?.updateData?.(state, move, captured) ?? state.data,
+    turn: { ...state.turn, halfMoveClock: resetsClock ? 0 : state.turn.halfMoveClock + 1 },
   };
-}
+  const next = state.mode.rules?.afterMove?.(state, move, moved) ?? moved;
 
-function findCapturedPiece(state: GameState, move: Move): Piece | undefined {
-  if (move.enPassantCaptureSquare !== undefined) {
-    return findPieceAt(state.pieces, move.enPassantCaptureSquare);
+  const events: GameEvent[] = [
+    { kind: 'piece:moved', action: toMoveAction(move), piece: mover, from: move.from, to: move.to },
+  ];
+  if (captured !== undefined) {
+    events.push({ kind: 'piece:captured', piece: captured, byPiece: mover, at: captured.position });
   }
 
-  return findPieceAt(state.pieces, move.to);
-}
-
-function movePieceForAction(state: GameState, movingPiece: Piece, piece: Piece, move: Move): Piece {
-  if (piece.id === movingPiece.id) {
-    return movePiece(piece, move);
+  if (next !== moved) {
+    events.push(...getChangeEvents(moved, next));
   }
 
-  const rookMove = getRookMoveForCastle(state, movingPiece, move);
-  if (rookMove !== undefined && sameSquare(piece.position, rookMove.rookFrom)) {
-    return {
-      ...piece,
-      position: rookMove.rookTo,
-    };
-  }
-
-  return piece;
+  return { state: next, events };
 }
 
-function getRookMoveForCastle(
-  state: GameState,
-  movingPiece: Piece,
-  move: Move,
-): { readonly rookFrom: Coordinate; readonly rookTo: Coordinate } | undefined {
-  if (movingPiece.typeId !== 'king' || move.castleSide === undefined) {
-    return undefined;
-  }
-
-  return getCastlingRookMove(state, movingPiece.owner, move.castleSide);
+/**
+ * The position after a move, with the turn passed on. Triggers and objectives do
+ * not run: use this for search and analysis, and `applyAction` to play.
+ */
+export function applyMove(state: GameState, move: Move): GameState {
+  const performed = performMove(state, move).state;
+  return endTurn({ ...performed, history: [...performed.history, toMoveAction(move)] });
 }
 
-function toMoveAction(move: Move): MoveAction {
+export function toMoveAction(move: MoveAction): MoveAction {
   return {
     kind: 'move',
     pieceId: move.pieceId,
@@ -145,67 +85,9 @@ function toMoveAction(move: Move): MoveAction {
   };
 }
 
-function updateStandardChessState(
-  state: GameState,
-  movingPiece: Piece,
-  capturedPiece: Piece | undefined,
-  move: Move,
-): StandardChessState | undefined {
-  const nextStandard = updateCastlingRights(state, movingPiece, capturedPiece);
-  if (nextStandard === undefined) {
-    return undefined;
-  }
-
-  const enPassantTarget =
-    movingPiece.typeId === 'pawn' && Math.abs(move.to.rank - move.from.rank) === 2
-      ? {
-          file: move.from.file,
-          rank: (move.from.rank + move.to.rank) / 2,
-        }
-      : undefined;
-
-  return {
-    castlingRights: nextStandard.castlingRights,
-    ...(enPassantTarget === undefined ? {} : { enPassantTarget }),
-  };
-}
-
-function validatePromotion(movingPiece: Piece, move: Move, boardRanks: number): void {
-  if (move.promotionTypeId === undefined) {
-    return;
-  }
-
-  if (movingPiece.typeId !== 'pawn') {
-    throw new ValidationError('Only pawns can promote.');
-  }
-
-  if (!allowedPromotionTypeIds.has(move.promotionTypeId)) {
-    throw new ValidationError(`Invalid promotion piece: ${move.promotionTypeId}`);
-  }
-
-  const promotionRank = movingPiece.owner === 'black' ? 1 : boardRanks;
-  if (move.to.rank !== promotionRank) {
-    throw new ValidationError('Pawn promotion must end on the final rank.');
-  }
-}
-
-function sameSquare(left: Coordinate, right: Coordinate): boolean {
-  return left.file === right.file && left.rank === right.rank;
-}
-
-function shouldResetHalfMoveClock(movingPiece: Piece, capturedPiece: Piece | undefined): boolean {
-  return movingPiece.typeId === 'pawn' || capturedPiece !== undefined;
-}
-
-function getNextPlayer(state: GameState, currentPlayer: PlayerId): PlayerId {
-  if (currentPlayer === 'white') {
-    return 'black';
-  }
-
-  if (currentPlayer === 'black') {
-    return 'white';
-  }
-
-  const players = [...new Set(state.pieces.map((piece) => piece.owner))].sort();
-  return players.find((player) => player !== currentPlayer) ?? currentPlayer;
+function findCapturedPiece(state: GameState, move: Move): Piece | undefined {
+  const occupant = findPieceAt(state.pieces, move.captureSquare ?? move.to);
+  return occupant?.id === move.pieceId || occupant?.id === move.companion?.pieceId
+    ? undefined
+    : occupant;
 }

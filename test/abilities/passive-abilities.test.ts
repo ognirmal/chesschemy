@@ -1,3 +1,5 @@
+import type { PieceType } from '../../src/index.js';
+import { chessState } from '../support/chess-state.js';
 import type { Coordinate, GameState, Piece, PlayerId } from '../../src/index.js';
 import type { AbilityDefinition } from '../../src/abilities/index.js';
 import { definePiece } from '../../src/pieces/index.js';
@@ -110,32 +112,10 @@ function chebyshevDistance(left: Coordinate, right: Coordinate): number {
 
 function gameState(
   pieces: readonly Piece[],
-  pieceTypes: GameState['pieceTypes'] = [],
+  pieceTypes: readonly PieceType[] = [],
   activePlayer: PlayerId = 'white',
 ): GameState {
-  return {
-    board: { files: 8, ranks: 8 },
-    pieces,
-    pieceTypes,
-    turn: {
-      activePlayer,
-      fullMove: 1,
-      halfMoveClock: 0,
-    },
-    ruleset: {
-      id: 'passive-test',
-      version: '0.4.0',
-      displayName: 'Passive Test',
-    },
-    standard: {
-      castlingRights: {
-        black: { kingSide: false, queenSide: false },
-        white: { kingSide: false, queenSide: false },
-      },
-    },
-    history: [],
-    result: { kind: 'active' },
-  };
+  return chessState({ pieces, pieceTypes, activePlayer });
 }
 
 function piece(id: string, typeId: string, owner: PlayerId, position: Coordinate): Piece {

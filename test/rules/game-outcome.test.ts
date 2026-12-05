@@ -1,3 +1,4 @@
+import { chessState } from '../support/chess-state.js';
 import type { Coordinate, GameState, Piece, PlayerId } from '../../src/index.js';
 import {
   getGameOutcome,
@@ -153,28 +154,7 @@ describe('game outcome helpers', () => {
 });
 
 function gameState(pieces: readonly Piece[], activePlayer: PlayerId): GameState {
-  return {
-    board: { files: 8, ranks: 8 },
-    pieces,
-    turn: {
-      activePlayer,
-      fullMove: 1,
-      halfMoveClock: 0,
-    },
-    ruleset: {
-      id: 'standard-chess',
-      version: '0.1.0',
-      displayName: 'Standard Chess',
-    },
-    standard: {
-      castlingRights: {
-        black: { kingSide: false, queenSide: false },
-        white: { kingSide: false, queenSide: false },
-      },
-    },
-    history: [],
-    result: { kind: 'active' },
-  };
+  return chessState({ pieces, activePlayer });
 }
 
 function piece(id: string, typeId: string, owner: PlayerId, position: Coordinate): Piece {

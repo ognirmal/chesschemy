@@ -1,60 +1,79 @@
-import { validateGameState } from '../validation/validate-game-state.js';
-import { standardPreset } from '../presets/standard-preset.js';
+import { createStandardMode, standardMode } from '../modes/standard/standard-mode.js';
 import type { PieceType } from '../pieces/piece-type.js';
-import type {
-  BoardDimensions,
-  GameState,
-  Piece,
-  PlayerId,
-  RulesetMetadata,
-  StandardChessState,
-} from './types.js';
+import { validateGameState } from '../validation/validate-game-state.js';
+import type { GameMode, GameSetup } from './mode.js';
+import { buildState, startState } from './state.js';
+import type { BoardSpec, CastlingRights, Coordinate, GameState, Piece, PlayerId } from './types.js';
 
 export interface CreateGameOptions {
+  /** The mode to play. Defaults to standard chess. */
+  readonly mode?: GameMode;
+  /** Replaces the mode's own starting setup. */
+  readonly setup?: GameSetup;
+  /** Resumes an existing state instead of starting a new game. */
   readonly initialState?: GameState;
-  readonly pieceTypes?: readonly PieceType[];
 }
 
 export function createGame(options: CreateGameOptions = {}): GameState {
-  const baseState = options.initialState ?? standardPreset.createInitialState();
-  const state =
-    options.pieceTypes === undefined ? baseState : { ...baseState, pieceTypes: options.pieceTypes };
+  if (options.initialState !== undefined) {
+    validateGameState(options.initialState);
+    return options.initialState;
+  }
 
-  validateGameState(state);
-  return state;
+  const mode = options.mode ?? standardMode;
+  return startState(buildState(mode, options.setup ?? mode.setup()));
 }
 
 export interface CreateCustomGameOptions {
-  readonly board: BoardDimensions;
+  readonly board: BoardSpec;
   readonly pieces: readonly Piece[];
+  /** Piece types added to the six standard ones. */
   readonly pieceTypes?: readonly PieceType[];
+  readonly id?: string;
+  readonly version?: string;
+  readonly displayName?: string;
   readonly activePlayer?: PlayerId;
-  readonly ruleset: RulesetMetadata;
-  readonly standard?: StandardChessState;
-  readonly fullMove?: number;
+  readonly castlingRights?: Readonly<Record<PlayerId, CastlingRights>>;
+  readonly enPassantTarget?: Coordinate;
+  readonly turnNumber?: number;
   readonly halfMoveClock?: number;
 }
 
+/** A game with chess rules (royal kings, checkmate) and your own position and pieces. */
 export function createCustomGame(options: CreateCustomGameOptions): GameState {
-  const state: GameState = {
+  const mode = createStandardMode({
+    id: options.id ?? 'custom-chess',
+    version: options.version ?? '1.0.0',
+    displayName: options.displayName ?? 'Custom Chess',
     board: options.board,
-    pieces: options.pieces,
-    ...(options.pieceTypes === undefined ? {} : { pieceTypes: options.pieceTypes }),
-    turn: {
-      activePlayer: options.activePlayer ?? inferActivePlayer(options.pieces),
-      fullMove: options.fullMove ?? 1,
-      halfMoveClock: options.halfMoveClock ?? 0,
-    },
-    ruleset: options.ruleset,
-    ...(options.standard === undefined ? {} : { standard: options.standard }),
-    history: [],
-    result: { kind: 'active' },
-  };
+    players: inferPlayers(options.pieces),
+    pieceTypes: options.pieceTypes ?? [],
+    setup: () => ({
+      pieces: options.pieces,
+      activePlayer: options.activePlayer ?? options.pieces[0]?.owner ?? 'white',
+      ...(options.turnNumber === undefined ? {} : { turnNumber: options.turnNumber }),
+      ...(options.halfMoveClock === undefined ? {} : { halfMoveClock: options.halfMoveClock }),
+      data: {
+        castlingRights:
+          options.castlingRights ??
+          Object.fromEntries(
+            inferPlayers(options.pieces).map((player) => [
+              player,
+              { kingSide: false, queenSide: false },
+            ]),
+          ),
+        ...(options.enPassantTarget === undefined
+          ? {}
+          : { enPassantTarget: options.enPassantTarget }),
+      },
+    }),
+  });
 
-  validateGameState(state);
-  return state;
+  return createGame({ mode });
 }
 
-function inferActivePlayer(pieces: readonly Piece[]): PlayerId {
-  return pieces[0]?.owner ?? 'white';
+function inferPlayers(pieces: readonly Piece[]): readonly [PlayerId, PlayerId] {
+  const owners = [...new Set(pieces.map((piece) => piece.owner))];
+  const ordered = owners.includes('white') || owners.includes('black') ? [] : owners.sort();
+  return [ordered[0] ?? 'white', ordered[1] ?? 'black'];
 }

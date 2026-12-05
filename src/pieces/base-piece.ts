@@ -25,17 +25,14 @@ export abstract class BasePiece implements PieceType {
   }
 
   public getAbilities(_context: PieceBehaviorContext): readonly AbilityDefinition[] {
-    void _context;
     return this.abilities;
   }
 
   public canMovePiece(_context: PieceBehaviorContext): boolean {
-    void _context;
     return this.canMove;
   }
 
   public canCapturePiece(_context: PieceBehaviorContext): boolean {
-    void _context;
     return this.canCapture;
   }
 

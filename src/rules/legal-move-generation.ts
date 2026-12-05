@@ -1,8 +1,7 @@
-import type { GameState, PlayerId, Move } from '../core/types.js';
-import { generatePseudoLegalMoves } from '../movement/standard-move-generation.js';
-import { applyMove } from './apply-move.js';
+import type { GameState, Move, PlayerId } from '../core/types.js';
+import { generatePseudoLegalMoves } from '../movement/move-generation.js';
+import { performMove } from './apply-move.js';
 import { isInCheck } from './attack-detection.js';
-import { generateCastlingMoves } from './castling.js';
 
 export interface LegalMoveGenerationOptions {
   readonly playerId?: PlayerId;
@@ -13,12 +12,23 @@ export function generateLegalMoves(
   options: LegalMoveGenerationOptions = {},
 ): readonly Move[] {
   const playerId = options.playerId ?? state.turn.activePlayer;
+  const rules = state.mode.rules;
+  const keepsRoyals = rules?.protectsRoyals !== false;
 
-  return [
+  const moves = [
     ...generatePseudoLegalMoves(state, { playerId }),
-    ...generateCastlingMoves(state, playerId),
+    ...(rules?.generateExtraMoves?.(state, playerId) ?? []),
   ].filter((move) => {
-    const nextState = applyMove(state, move);
-    return !isInCheck(nextState, playerId);
+    if (!keepsRoyals && rules.isMoveAllowed === undefined) {
+      return true;
+    }
+
+    const next = performMove(state, move).state;
+    return (
+      (rules?.isMoveAllowed?.(state, move, next) ?? true) &&
+      !(keepsRoyals && isInCheck(next, playerId))
+    );
   });
+
+  return rules?.filterMoves?.(state, moves, playerId) ?? moves;
 }

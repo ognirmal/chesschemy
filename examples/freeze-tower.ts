@@ -21,7 +21,6 @@ class FreezeTower extends BasePiece {
   ];
 
   public override canMovePiece(_context: PieceBehaviorContext): boolean {
-    void _context;
     return false;
   }
 }
@@ -42,11 +41,9 @@ const game = createCustomGame({
     { id: 'black-king', typeId: 'king', owner: 'black', position: { file: 8, rank: 8 } },
   ],
   pieceTypes: [freezeTower],
-  ruleset: {
-    id: 'freeze-tower-demo',
-    version: '1.0.0',
-    displayName: 'Freeze Tower Demo',
-  },
+  id: 'freeze-tower-demo',
+  version: '1.0.0',
+  displayName: 'Freeze Tower Demo',
 });
 
 const frozenGame = activateAbility(game, {

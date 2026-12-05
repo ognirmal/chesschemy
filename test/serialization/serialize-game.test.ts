@@ -1,3 +1,5 @@
+import type { PieceType } from '../../src/index.js';
+import { chessState } from '../support/chess-state.js';
 import type { Coordinate, GameState, Piece, PlayerId } from '../../src/index.js';
 import { createGame } from '../../src/core/index.js';
 import { definePiece } from '../../src/pieces/index.js';
@@ -29,10 +31,7 @@ describe('game state serialization', () => {
       piece('black-king', 'king', 'black', { file: 8, rank: 8 }),
     ]);
 
-    const { pieceTypes: _pieceTypes, ...serializableState } = state;
-    void _pieceTypes;
-
-    expect(deserializeGame(serializeGame(state))).toEqual(serializableState);
+    expect(deserializeGame(serializeGame(state), { modes: [state.mode] })).toEqual(state);
   });
 
   it('rejects malformed statuses', () => {
@@ -74,7 +73,7 @@ describe('game state serialization', () => {
     );
   });
 
-  it('strips custom definitions from serialized data and reattaches them on restore', () => {
+  it('saves the mode by id and version and reattaches it on restore', () => {
     const wazir = definePiece({
       id: 'wazir',
       displayName: 'Wazir',
@@ -90,11 +89,15 @@ describe('game state serialization', () => {
     );
 
     const serialized = serializeGame(state);
-    expect('pieceTypes' in serialized.state).toBe(false);
+    expect(serialized.mode).toEqual({ id: 'test-chess', version: '1.0.0' });
+    expect('mode' in serialized.state).toBe(false);
+    expect(() => deserializeGame(serialized)).toThrow('Unknown game mode: test-chess@1.0.0.');
 
-    const restored = deserializeGame(serialized, { pieceTypes: [wazir] });
+    const restored = deserializeGame(JSON.parse(JSON.stringify(serialized)) as typeof serialized, {
+      modes: [state.mode],
+    });
 
-    expect(restored.pieceTypes).toEqual([wazir]);
+    expect(restored).toEqual(state);
     expect(
       generateLegalMoves(restored)
         .filter((move) => move.pieceId === 'white-wazir')
@@ -104,30 +107,8 @@ describe('game state serialization', () => {
   });
 });
 
-function gameState(pieces: readonly Piece[], pieceTypes: GameState['pieceTypes'] = []): GameState {
-  return {
-    board: { files: 8, ranks: 8 },
-    pieces,
-    pieceTypes,
-    turn: {
-      activePlayer: 'white',
-      fullMove: 1,
-      halfMoveClock: 0,
-    },
-    ruleset: {
-      id: 'serialization-test',
-      version: '0.2.0',
-      displayName: 'Serialization Test',
-    },
-    standard: {
-      castlingRights: {
-        black: { kingSide: false, queenSide: false },
-        white: { kingSide: false, queenSide: false },
-      },
-    },
-    history: [],
-    result: { kind: 'active' },
-  };
+function gameState(pieces: readonly Piece[], pieceTypes: readonly PieceType[] = []): GameState {
+  return chessState({ pieces, pieceTypes });
 }
 
 function piece(

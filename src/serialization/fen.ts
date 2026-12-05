@@ -1,5 +1,8 @@
 import { ValidationError } from '../core/errors.js';
 import type { CastlingRights, Coordinate, GameState, Piece, PlayerId } from '../core/types.js';
+import { buildState, startState } from '../core/state.js';
+import { getStandardData } from '../modes/standard/standard-data.js';
+import { standardMode } from '../modes/standard/standard-mode.js';
 import { validateGameState } from '../validation/validate-game-state.js';
 
 const STARTING_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -25,9 +28,9 @@ export function formatFen(state: GameState): string {
     serializePiecePlacement(state),
     serializeActiveColor(state.turn.activePlayer),
     serializeCastlingRights(state),
-    serializeEnPassantTarget(state.standard?.enPassantTarget),
+    serializeEnPassantTarget(getStandardData(state).enPassantTarget),
     String(state.turn.halfMoveClock),
-    String(state.turn.fullMove),
+    String(state.turn.number),
   ].join(' ');
 }
 
@@ -50,29 +53,18 @@ export function parseFen(fen: string): GameState {
     throw new ValidationError('FEN must contain exactly 6 fields.');
   }
 
-  const state: GameState = {
-    board: { files: 8, ranks: 8 },
-    pieces: deserializePiecePlacement(placement),
-    turn: {
+  return startState(
+    buildState(standardMode, {
+      pieces: deserializePiecePlacement(placement),
       activePlayer: deserializeActiveColor(activeColor),
       halfMoveClock: deserializeClock(halfMoveClock, 'halfmove clock', 0),
-      fullMove: deserializeClock(fullMove, 'fullmove number', 1),
-    },
-    ruleset: {
-      id: 'standard-chess',
-      version: '0.1.0',
-      displayName: 'Standard Chess',
-    },
-    standard: {
-      castlingRights: deserializeCastlingRights(castling),
-      ...(enPassant === '-' ? {} : { enPassantTarget: deserializeSquare(enPassant) }),
-    },
-    history: [],
-    result: { kind: 'active' },
-  };
-
-  validateGameState(state);
-  return state;
+      turnNumber: deserializeClock(fullMove, 'fullmove number', 1),
+      data: {
+        castlingRights: deserializeCastlingRights(castling),
+        ...(enPassant === '-' ? {} : { enPassantTarget: deserializeSquare(enPassant) }),
+      },
+    }),
+  );
 }
 
 export { STARTING_FEN };
@@ -80,10 +72,6 @@ export { STARTING_FEN };
 function validateFenSerializableState(state: GameState): void {
   if (state.board.files !== 8 || state.board.ranks !== 8) {
     throw new ValidationError('FEN serialization only supports 8x8 boards.');
-  }
-
-  if (state.result.kind !== 'active') {
-    throw new ValidationError('FEN serialization only supports active games.');
   }
 
   if (state.turn.activePlayer !== 'white' && state.turn.activePlayer !== 'black') {
@@ -152,7 +140,7 @@ function serializeActiveColor(activePlayer: PlayerId): string {
 }
 
 function serializeCastlingRights(state: GameState): string {
-  const rights = state.standard?.castlingRights;
+  const rights = getStandardData(state).castlingRights;
   if (rights === undefined) {
     return '-';
   }

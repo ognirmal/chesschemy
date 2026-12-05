@@ -39,11 +39,9 @@ const game = createCustomGame({
     { id: 'black-king', typeId: 'king', owner: 'black', position: { file: 8, rank: 8 } },
   ],
   pieceTypes: [assassin],
-  ruleset: {
-    id: 'vanish-assassin-demo',
-    version: '1.0.0',
-    displayName: 'Vanish Assassin Demo',
-  },
+  id: 'vanish-assassin-demo',
+  version: '1.0.0',
+  displayName: 'Vanish Assassin Demo',
 });
 
 const nextGame = makeMove(game, 'd4', 'e5');

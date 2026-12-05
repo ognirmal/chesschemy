@@ -23,7 +23,7 @@ import { createGame } from 'chesschemy';
 
 let game = createGame();
 
-console.log(game.ruleset.displayName); // "Standard Chess"
+console.log(game.mode.displayName); // "Standard Chess"
 console.log(game.turn.activePlayer); // "white"
 console.log(game.pieces.length); // 32
 ```

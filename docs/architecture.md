@@ -3,7 +3,7 @@
 Chesschemy is organized around deterministic engine modules:
 
 - `core`: shared state, coordinates, errors, and creation helpers.
-- `rules`: ruleset contracts and standard chess rule validation.
+- `rules`: actions, turn flow, objectives and legal move generation.
 - `pieces`: piece types and registries.
 - `movement`: movement generation contracts.
 - `queries`: UI-friendly board and move lookup helpers.
@@ -12,7 +12,7 @@ Chesschemy is organized around deterministic engine modules:
 - `events`: typed engine event records.
 - `validation`: fail-fast state validation.
 - `serialization`: JSON-friendly versioned game state persistence.
-- `presets`: ready-to-use game setups.
+- `modes`: game modes; standard chess is one of them.
 
 The standard chess base currently supports legal move generation, castling, en
 passant, promotion, checkmate/stalemate outcomes, public move execution, and

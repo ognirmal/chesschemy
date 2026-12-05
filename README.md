@@ -151,14 +151,12 @@ const game = createCustomGame({
     },
   ],
   pieceTypes: [wizard],
-  ruleset: {
-    id: 'wizard-chess',
-    version: '1.0.0',
-    displayName: 'Wizard Chess',
-  },
+  id: 'wizard-chess',
+  version: '1.0.0',
+  displayName: 'Wizard Chess',
 });
 
-console.log(game.ruleset.displayName);
+console.log(game.mode.displayName);
 ```
 
 ## Import Paths

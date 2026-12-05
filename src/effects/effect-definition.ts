@@ -1,5 +1,7 @@
-import { isCoordinateInsideBoard } from '../core/coordinates.js';
+import { isPlayableSquare } from '../core/coordinates.js';
 import { ValidationError } from '../core/errors.js';
+import { getOpponent } from '../core/mode.js';
+import { isImmunePiece } from '../pieces/piece-type.js';
 import type { AbilityAction, Coordinate, GameState, Piece } from '../core/types.js';
 import type { AbilityDefinition } from '../abilities/ability-definition.js';
 import type { GameEvent } from '../events/game-event.js';
@@ -37,7 +39,7 @@ export function teleportSourceToTarget(options: EffectOptions = {}): EffectDefin
     description: options.description ?? 'Move the source piece to the target square.',
     apply(context) {
       const target = requireTarget(context);
-      if (isEffectImmunePiece(context.source)) {
+      if (isImmunePiece(context.state, context.source)) {
         return context.state;
       }
 
@@ -63,7 +65,7 @@ export function removeSource(options: EffectOptions = {}): EffectDefinition {
     id: options.id ?? 'remove-source',
     description: options.description ?? 'Remove the source piece from the board.',
     apply(context) {
-      if (isEffectImmunePiece(context.source)) {
+      if (isImmunePiece(context.state, context.source)) {
         return context.state;
       }
 
@@ -87,7 +89,7 @@ export function removeTargetPiece(options: EffectOptions = {}): EffectDefinition
         throw new ValidationError(`No piece exists at target square: ${targetKey(target)}`);
       }
 
-      if (isEffectImmunePiece(targetPiece)) {
+      if (isImmunePiece(context.state, targetPiece)) {
         return context.state;
       }
 
@@ -107,7 +109,7 @@ export function updateSourceState(
     id: options.id ?? 'update-source-state',
     description: options.description ?? 'Merge state into the source piece.',
     apply(context) {
-      if (isEffectImmunePiece(context.source)) {
+      if (isImmunePiece(context.state, context.source)) {
         return context.state;
       }
 
@@ -131,7 +133,7 @@ export function updateTargetPieceState(
         throw new ValidationError(`No piece exists at target square: ${targetKey(target)}`);
       }
 
-      if (isEffectImmunePiece(targetPiece)) {
+      if (isImmunePiece(context.state, targetPiece)) {
         return context.state;
       }
 
@@ -148,7 +150,7 @@ export function addSourceStatus(
     id: options.id ?? 'add-source-status',
     description: options.description ?? 'Add a status to the source piece.',
     apply(context) {
-      if (isEffectImmunePiece(context.source)) {
+      if (isImmunePiece(context.state, context.source)) {
         return context.state;
       }
 
@@ -168,7 +170,7 @@ export function addTargetStatus(
     description: options.description ?? 'Add a status to the target piece.',
     apply(context) {
       const targetPiece = requireTargetPiece(context);
-      if (isEffectImmunePiece(targetPiece)) {
+      if (isImmunePiece(context.state, targetPiece)) {
         return context.state;
       }
 
@@ -187,7 +189,7 @@ export function removeSourceStatus(
     id: options.id ?? 'remove-source-status',
     description: options.description ?? 'Remove a status from the source piece.',
     apply(context) {
-      if (isEffectImmunePiece(context.source)) {
+      if (isImmunePiece(context.state, context.source)) {
         return context.state;
       }
 
@@ -207,7 +209,7 @@ export function removeTargetStatus(
     description: options.description ?? 'Remove a status from the target piece.',
     apply(context) {
       const targetPiece = requireTargetPiece(context);
-      if (isEffectImmunePiece(targetPiece)) {
+      if (isImmunePiece(context.state, targetPiece)) {
         return context.state;
       }
 
@@ -230,6 +232,59 @@ export function setSourceAbilityCooldown(
       description: options.description ?? 'Set an ability cooldown on the source piece.',
     },
   );
+}
+
+/** Lets the opponent of the source answer before play continues. */
+export function openReaction(
+  reaction: { readonly actionKinds?: readonly string[]; readonly reason: string },
+  options: EffectOptions = {},
+): EffectDefinition {
+  return {
+    id: options.id ?? 'open-reaction',
+    description: options.description ?? 'Open a reaction window for the opponent.',
+    apply({ state, source }) {
+      if (state.turn.awaiting !== undefined) {
+        throw new ValidationError('A reaction window is already open.');
+      }
+
+      const actionKinds = [...new Set([...(reaction.actionKinds ?? ['ability']), 'pass'])];
+
+      return {
+        ...state,
+        turn: {
+          ...state.turn,
+          awaiting: {
+            player: getOpponent(state, source.owner),
+            actionKinds,
+            reason: reaction.reason,
+          },
+        },
+      };
+    },
+  };
+}
+
+/** Adds to (or with a negative amount, spends) a resource of the current turn. */
+export function changeResource(
+  resource: string,
+  amount: number,
+  options: EffectOptions = {},
+): EffectDefinition {
+  return {
+    id: options.id ?? 'change-resource',
+    description: options.description ?? 'Change a turn resource.',
+    apply({ state }) {
+      const next = (state.turn.resources[resource] ?? 0) + amount;
+      if (next < 0) {
+        throw new ValidationError(`Not enough ${resource}.`);
+      }
+
+      return {
+        ...state,
+        turn: { ...state.turn, resources: { ...state.turn.resources, [resource]: next } },
+      };
+    },
+  };
 }
 
 function updatePieceState(
@@ -284,15 +339,11 @@ function requireTarget(context: EffectContext): Coordinate {
 }
 
 function validateTargetInsideBoard(state: GameState, target: Coordinate): void {
-  if (!isCoordinateInsideBoard(target, state.board)) {
+  if (!isPlayableSquare(state.board, target)) {
     throw new ValidationError(`Target is outside the board: ${targetKey(target)}`);
   }
 }
 
 function targetKey(target: Coordinate): string {
   return `${String(target.file)},${String(target.rank)}`;
-}
-
-function isEffectImmunePiece(piece: Piece): boolean {
-  return piece.typeId === 'king';
 }

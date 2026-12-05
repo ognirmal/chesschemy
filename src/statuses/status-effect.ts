@@ -11,10 +11,6 @@ interface PieceStateWithStatuses {
 }
 
 export function getPieceStatuses(piece: Piece): readonly StatusEffect[] {
-  if (isStatusImmunePiece(piece)) {
-    return [];
-  }
-
   const statuses = (piece.state as PieceStateWithStatuses | undefined)?.statuses;
   if (!Array.isArray(statuses)) {
     return [];
@@ -32,10 +28,6 @@ export function hasPieceStatus(piece: Piece, statusId: string): boolean {
 }
 
 export function withAddedPieceStatus(piece: Piece, status: StatusEffect): Piece {
-  if (isStatusImmunePiece(piece)) {
-    return piece;
-  }
-
   const statuses = getPieceStatuses(piece).filter((candidate) => candidate.id !== status.id);
   return withPieceStatuses(piece, [...statuses, status]);
 }
@@ -73,10 +65,6 @@ export function hasAbilityCooldown(piece: Piece, abilityId: string): boolean {
   return hasPieceStatus(piece, getAbilityCooldownStatusId(abilityId));
 }
 
-function isStatusImmunePiece(piece: Piece): boolean {
-  return piece.typeId === 'king';
-}
-
 function withPieceStatuses(piece: Piece, statuses: readonly StatusEffect[]): Piece {
   const stateWithoutStatuses = Object.fromEntries(
     Object.entries(piece.state ?? {}).filter(([key]) => key !== 'statuses'),
@@ -87,7 +75,6 @@ function withPieceStatuses(piece: Piece, statuses: readonly StatusEffect[]): Pie
 
   if (Object.keys(nextState).length === 0) {
     const { state: _state, ...pieceWithoutState } = piece;
-    void _state;
     return pieceWithoutState;
   }
 

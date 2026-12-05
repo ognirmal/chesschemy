@@ -38,6 +38,10 @@ export interface AbilityDefinition {
   readonly displayName: string;
   readonly consumesTurn?: boolean;
   readonly allowsSelfCheck?: boolean;
+  /** Resources spent to use this ability. */
+  readonly cost?: Readonly<Record<string, number>>;
+  /** Order among triggers reacting to one event. Lower runs first. Default 0. */
+  readonly priority?: number;
   readonly target?: AbilityTargetRules;
   readonly effects: readonly EffectDefinition[];
   canActivate?(context: AbilityContext): boolean;

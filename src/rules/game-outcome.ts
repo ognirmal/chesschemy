@@ -1,5 +1,6 @@
+import { getOpponent } from '../core/mode.js';
 import type { GameResult, GameState, PlayerId } from '../core/types.js';
-import { generateLegalMoves } from './legal-move-generation.js';
+import { hasLegalAction } from './actions.js';
 import { isInCheck } from './attack-detection.js';
 
 export type GameOutcome =
@@ -16,82 +17,46 @@ export function isCheckmate(
   state: GameState,
   playerId: PlayerId = state.turn.activePlayer,
 ): boolean {
-  return isInCheck(state, playerId) && generateLegalMoves(state, { playerId }).length === 0;
+  return isInCheck(state, playerId) && !hasLegalAction(state, playerId);
 }
 
 export function isStalemate(
   state: GameState,
   playerId: PlayerId = state.turn.activePlayer,
 ): boolean {
-  return !isInCheck(state, playerId) && generateLegalMoves(state, { playerId }).length === 0;
+  return !isInCheck(state, playerId) && !hasLegalAction(state, playerId);
 }
 
+/** Bare kings, one minor piece, or two bishops on the same square colour. */
 export function isInsufficientMaterial(state: GameState): boolean {
-  const nonKingPieces = state.pieces.filter((piece) => piece.typeId !== 'king');
+  const others = state.pieces.filter((piece) => piece.typeId !== 'king');
+  const [first, second] = others;
 
-  if (nonKingPieces.length === 0) {
+  if (first === undefined) {
     return true;
   }
 
-  if (nonKingPieces.length === 1) {
-    return isMinorPiece(nonKingPieces[0]?.typeId);
+  if (second === undefined) {
+    return first.typeId === 'bishop' || first.typeId === 'knight';
   }
 
-  if (
-    nonKingPieces.length === 2 &&
-    nonKingPieces.every((piece) => piece.typeId === 'bishop') &&
-    nonKingPieces[0] !== undefined &&
-    nonKingPieces[1] !== undefined
-  ) {
-    return squareColor(nonKingPieces[0]) === squareColor(nonKingPieces[1]);
-  }
-
-  return false;
+  return (
+    others.length === 2 &&
+    others.every((piece) => piece.typeId === 'bishop') &&
+    (first.position.file + first.position.rank) % 2 ===
+      (second.position.file + second.position.rank) % 2
+  );
 }
 
+/** The chess view of a position: checkmate, stalemate or insufficient material. */
 export function getGameOutcome(state: GameState): GameOutcome {
   const playerId = state.turn.activePlayer;
 
-  if (isCheckmate(state, playerId)) {
-    return {
-      kind: 'checkmate',
-      winner: getOpposingPlayer(state, playerId),
-      loser: playerId,
-    };
+  if (!hasLegalAction(state, playerId)) {
+    return isInCheck(state, playerId)
+      ? { kind: 'checkmate', winner: getOpponent(state, playerId), loser: playerId }
+      : { kind: 'stalemate', player: playerId };
   }
 
-  if (isStalemate(state, playerId)) {
-    return {
-      kind: 'stalemate',
-      player: playerId,
-    };
-  }
-
-  if (isInsufficientMaterial(state)) {
-    return { kind: 'insufficientMaterial' };
-  }
-
-  return { kind: 'active' };
-}
-
-function isMinorPiece(typeId: string | undefined): boolean {
-  return typeId === 'bishop' || typeId === 'knight';
-}
-
-function squareColor(piece: {
-  readonly position: { readonly file: number; readonly rank: number };
-}): number {
-  return (piece.position.file + piece.position.rank) % 2;
-}
-
-function getOpposingPlayer(state: GameState, playerId: PlayerId): PlayerId {
-  if (playerId === 'white') {
-    return 'black';
-  }
-
-  if (playerId === 'black') {
-    return 'white';
-  }
-
-  return state.pieces.find((piece) => piece.owner !== playerId)?.owner ?? playerId;
+  return isInsufficientMaterial(state) ? { kind: 'insufficientMaterial' } : { kind: 'active' };
 }

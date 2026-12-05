@@ -1,3 +1,4 @@
+import { chessState } from '../support/chess-state.js';
 import type { Coordinate, GameState, Piece, PlayerId, Move } from '../../src/index.js';
 import { ValidationError } from '../../src/index.js';
 import { generateLegalMoves } from '../../src/rules/index.js';
@@ -16,7 +17,7 @@ describe('en passant and promotion', () => {
       move('white-pawn', { file: 5, rank: 2 }, { file: 5, rank: 4 }),
     );
 
-    expect(nextState.standard?.enPassantTarget).toEqual({ file: 5, rank: 3 });
+    expect(nextState.data.enPassantTarget).toEqual({ file: 5, rank: 3 });
   });
 
   it('generates and applies en passant captures', () => {
@@ -32,14 +33,14 @@ describe('en passant and promotion', () => {
     );
 
     const enPassantMove = generateLegalMoves(state).find(
-      (candidate) => candidate.enPassantCaptureSquare !== undefined,
+      (candidate) => candidate.captureSquare !== undefined,
     );
 
     expect(enPassantMove).toMatchObject({
       pieceId: 'white-pawn',
       to: { file: 4, rank: 6 },
       capturePieceId: 'black-pawn',
-      enPassantCaptureSquare: { file: 4, rank: 5 },
+      captureSquare: { file: 4, rank: 5 },
     });
 
     if (enPassantMove === undefined) {
@@ -53,7 +54,7 @@ describe('en passant and promotion', () => {
       file: 4,
       rank: 6,
     });
-    expect(nextState.standard?.enPassantTarget).toBeUndefined();
+    expect(nextState.data.enPassantTarget).toBeUndefined();
     expect(nextState.turn.halfMoveClock).toBe(0);
   });
 
@@ -73,7 +74,7 @@ describe('en passant and promotion', () => {
       move('white-knight', { file: 2, rank: 1 }, { file: 3, rank: 3 }),
     );
 
-    expect(nextState.standard?.enPassantTarget).toBeUndefined();
+    expect(nextState.data.enPassantTarget).toBeUndefined();
   });
 
   it('applies valid promotion and rejects invalid promotion requests', () => {
@@ -111,29 +112,7 @@ function gameState(
   activePlayer: PlayerId = 'white',
   enPassantTarget?: Coordinate,
 ): GameState {
-  return {
-    board: { files: 8, ranks: 8 },
-    pieces,
-    turn: {
-      activePlayer,
-      fullMove: 1,
-      halfMoveClock: 0,
-    },
-    ruleset: {
-      id: 'standard-chess',
-      version: '0.1.0',
-      displayName: 'Standard Chess',
-    },
-    standard: {
-      castlingRights: {
-        black: { kingSide: false, queenSide: false },
-        white: { kingSide: false, queenSide: false },
-      },
-      ...(enPassantTarget === undefined ? {} : { enPassantTarget }),
-    },
-    history: [],
-    result: { kind: 'active' },
-  };
+  return chessState({ pieces, activePlayer, enPassantTarget });
 }
 
 function piece(id: string, typeId: string, owner: PlayerId, position: Coordinate): Piece {

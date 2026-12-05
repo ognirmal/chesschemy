@@ -1,49 +1,41 @@
+import type { GameMode } from '../core/mode.js';
 import type { GameState, Piece } from '../core/types.js';
-import type { PieceType } from '../pieces/piece-type.js';
-import type { AbilityDefinition } from './ability-definition.js';
+import { getPieceType } from '../pieces/piece-type.js';
+
+const modesWithPassives = new WeakMap<GameMode, boolean>();
 
 export function canCaptureTarget(state: GameState, attacker: Piece, targetPiece: Piece): boolean {
-  return !getPassiveAbilitySources(state).some(({ source, ability }) => {
-    const context = {
-      state,
-      source,
-      ability,
-      attacker,
-      targetPiece,
-    };
+  if (!mayHavePassives(state.mode)) {
+    return true;
+  }
 
-    return ability.canCapture?.(context) === false;
+  return ![...state.pieces].sort(compareByBoardOrder).some((source) => {
+    const type = getPieceType(state, source.typeId);
+    const abilities = type?.getAbilities?.({ state, piece: source }) ?? type?.abilities ?? [];
+
+    return abilities.some(
+      (ability) =>
+        ability.kind === 'passive' &&
+        ability.canCapture?.({ state, source, ability, attacker, targetPiece }) === false,
+    );
   });
 }
 
-function getPassiveAbilitySources(
-  state: GameState,
-): readonly { readonly source: Piece; readonly ability: AbilityDefinition }[] {
-  return [...state.pieces].sort(comparePiecesByBoardOrder).flatMap((source) =>
-    getPassiveAbilities(state, source).map((ability) => ({
-      source,
-      ability,
-    })),
-  );
-}
-
-function getPassiveAbilities(state: GameState, source: Piece): readonly AbilityDefinition[] {
-  const definition = getPieceType(state, source.typeId);
-  if (definition === undefined) {
-    return [];
+function mayHavePassives(mode: GameMode): boolean {
+  let result = modesWithPassives.get(mode);
+  if (result === undefined) {
+    result = mode.pieceTypes.some(
+      (type) =>
+        type.getAbilities !== undefined ||
+        type.abilities?.some((ability) => ability.kind === 'passive') === true,
+    );
+    modesWithPassives.set(mode, result);
   }
 
-  const behaviorContext = { state, piece: source };
-  return (definition.getAbilities?.(behaviorContext) ?? definition.abilities ?? []).filter(
-    (ability) => ability.kind === 'passive',
-  );
+  return result;
 }
 
-function getPieceType(state: GameState, typeId: string): PieceType | undefined {
-  return state.pieceTypes?.find((definition) => definition.id === typeId);
-}
-
-function comparePiecesByBoardOrder(left: Piece, right: Piece): number {
+function compareByBoardOrder(left: Piece, right: Piece): number {
   return (
     left.position.rank - right.position.rank ||
     left.position.file - right.position.file ||

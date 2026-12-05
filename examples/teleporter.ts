@@ -38,11 +38,9 @@ const game = createCustomGame({
     { id: 'black-king', typeId: 'king', owner: 'black', position: { file: 8, rank: 8 } },
   ],
   pieceTypes: [teleporter],
-  ruleset: {
-    id: 'teleporter-demo',
-    version: '1.0.0',
-    displayName: 'Teleporter Demo',
-  },
+  id: 'teleporter-demo',
+  version: '1.0.0',
+  displayName: 'Teleporter Demo',
 });
 
 const input = {

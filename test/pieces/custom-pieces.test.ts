@@ -1,3 +1,5 @@
+import type { PieceType } from '../../src/index.js';
+import { chessState } from '../support/chess-state.js';
 import type { Coordinate, GameState, Piece, PlayerId } from '../../src/index.js';
 import type { MoveCandidate, PieceBehaviorContext } from '../../src/movement/index.js';
 import { createGame } from '../../src/core/index.js';
@@ -99,12 +101,14 @@ describe('custom pieces', () => {
     }
 
     const state = createGame({
-      initialState: gameState([
-        piece('white-archer', 'archer', 'white', { file: 4, rank: 4 }),
-        piece('white-king', 'king', 'white', { file: 1, rank: 1 }),
-        piece('black-king', 'king', 'black', { file: 8, rank: 8 }),
-      ]),
-      pieceTypes: [new Archer()],
+      initialState: gameState(
+        [
+          piece('white-archer', 'archer', 'white', { file: 4, rank: 4 }),
+          piece('white-king', 'king', 'white', { file: 1, rank: 1 }),
+          piece('black-king', 'king', 'black', { file: 8, rank: 8 }),
+        ],
+        [new Archer()],
+      ),
     });
 
     expect(
@@ -127,12 +131,14 @@ describe('custom pieces', () => {
     }
 
     const state = createGame({
-      initialState: gameState([
-        piece('white-archer', 'frozen-archer', 'white', { file: 4, rank: 4 }, { frozen: true }),
-        piece('white-king', 'king', 'white', { file: 1, rank: 1 }),
-        piece('black-king', 'king', 'black', { file: 8, rank: 8 }),
-      ]),
-      pieceTypes: [new FrozenArcher()],
+      initialState: gameState(
+        [
+          piece('white-archer', 'frozen-archer', 'white', { file: 4, rank: 4 }, { frozen: true }),
+          piece('white-king', 'king', 'white', { file: 1, rank: 1 }),
+          piece('black-king', 'king', 'black', { file: 8, rank: 8 }),
+        ],
+        [new FrozenArcher()],
+      ),
     });
 
     expect(generateLegalMoves(state).filter((move) => move.pieceId === 'white-archer')).toEqual([]);
@@ -197,14 +203,16 @@ describe('custom pieces', () => {
 
     const tester = new PatternTester();
     const state = createGame({
-      initialState: gameState([
-        piece('white-tester', 'pattern-tester', 'white', { file: 4, rank: 4 }),
-        piece('white-blocker', 'pawn', 'white', { file: 4, rank: 6 }),
-        piece('black-target', 'pawn', 'black', { file: 6, rank: 4 }),
-        piece('white-king', 'king', 'white', { file: 1, rank: 1 }),
-        piece('black-king', 'king', 'black', { file: 8, rank: 8 }),
-      ]),
-      pieceTypes: [tester],
+      initialState: gameState(
+        [
+          piece('white-tester', 'pattern-tester', 'white', { file: 4, rank: 4 }),
+          piece('white-blocker', 'pawn', 'white', { file: 4, rank: 6 }),
+          piece('black-target', 'pawn', 'black', { file: 6, rank: 4 }),
+          piece('white-king', 'king', 'white', { file: 1, rank: 1 }),
+          piece('black-king', 'king', 'black', { file: 8, rank: 8 }),
+        ],
+        [tester],
+      ),
     });
     const testerPiece = state.pieces.find((candidate) => candidate.id === 'white-tester');
 
@@ -220,7 +228,7 @@ describe('custom pieces', () => {
   });
 
   it('supports definePiece behavior callbacks and base piece defaults', () => {
-    const blink: GameState['pieceTypes'] = [];
+    const blink: readonly PieceType[] = [];
     const scout = definePiece({
       id: 'scout',
       displayName: 'Scout',
@@ -284,32 +292,10 @@ describe('custom pieces', () => {
 
 function gameState(
   pieces: readonly Piece[],
-  pieceTypes: GameState['pieceTypes'] = [],
+  pieceTypes: readonly PieceType[] = [],
   activePlayer: PlayerId = 'white',
 ): GameState {
-  return {
-    board: { files: 8, ranks: 8 },
-    pieces,
-    pieceTypes,
-    turn: {
-      activePlayer,
-      fullMove: 1,
-      halfMoveClock: 0,
-    },
-    ruleset: {
-      id: 'custom-test',
-      version: '0.1.0',
-      displayName: 'Custom Test',
-    },
-    standard: {
-      castlingRights: {
-        black: { kingSide: false, queenSide: false },
-        white: { kingSide: false, queenSide: false },
-      },
-    },
-    history: [],
-    result: { kind: 'active' },
-  };
+  return chessState({ pieces, pieceTypes, activePlayer });
 }
 
 function piece(

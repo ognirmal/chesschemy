@@ -1,3 +1,4 @@
+import { chessState } from '../support/chess-state.js';
 import type {
   AbilityDefinition,
   Coordinate,
@@ -145,11 +146,13 @@ describe('validateGameState', () => {
         ]),
         turn: {
           activePlayer: 'white',
-          fullMove: 0,
+          number: 0,
           halfMoveClock: 0,
+          actionsTaken: 0,
+          resources: {},
         },
       });
-    }).toThrow('Turn fullMove must be a positive integer.');
+    }).toThrow('Turn number must be a positive integer.');
 
     expect(() => {
       validateGameState({
@@ -159,8 +162,10 @@ describe('validateGameState', () => {
         ]),
         turn: {
           activePlayer: 'white',
-          fullMove: 1,
+          number: 1,
           halfMoveClock: -1,
+          actionsTaken: 0,
+          resources: {},
         },
       });
     }).toThrow('Turn halfMoveClock must be a non-negative integer.');
@@ -172,8 +177,10 @@ describe('validateGameState', () => {
         ...gameState([piece('black-king', 'king', 'black', { file: 8, rank: 8 })]),
         turn: {
           activePlayer: 'white',
-          fullMove: 1,
+          number: 1,
           halfMoveClock: 0,
+          actionsTaken: 0,
+          resources: {},
         },
       });
     }).toThrow('Active player has no pieces: white.');
@@ -340,7 +347,7 @@ describe('validateGameState', () => {
           piece('black-king', 'king', 'black', { file: 8, rank: 8 }),
         ]),
       );
-    }).toThrow('King white-king cannot have statuses.');
+    }).toThrow('Piece white-king is immune and cannot have statuses.');
   });
 
   it('rejects malformed piece runtime state and statuses', () => {
@@ -470,7 +477,7 @@ describe('validateGameState', () => {
           piece('white-king', 'king', 'white', { file: 1, rank: 1 }),
           piece('black-king', 'king', 'black', { file: 8, rank: 8 }),
         ]),
-        standard: {
+        data: {
           castlingRights: {
             white: { kingSide: false, queenSide: false },
           },
@@ -486,10 +493,10 @@ describe('validateGameState', () => {
           piece('white-king', 'king', 'white', { file: 1, rank: 1 }),
           piece('black-king', 'king', 'black', { file: 8, rank: 8 }),
         ]),
-        standard: {
-          castlingRights: undefined,
+        data: {
+          castlingRights: null,
         },
-      } as unknown as GameState);
+      });
     }).toThrow('Standard castling rights must be a JSON object.');
 
     expect(() => {
@@ -498,13 +505,13 @@ describe('validateGameState', () => {
           piece('white-king', 'king', 'white', { file: 1, rank: 1 }),
           piece('black-king', 'king', 'black', { file: 8, rank: 8 }),
         ]),
-        standard: {
+        data: {
           castlingRights: {
             black: { kingSide: false, queenSide: false },
             white: { kingSide: 'yes', queenSide: false },
           },
         },
-      } as unknown as GameState);
+      });
     }).toThrow(
       'Standard castling rights for white must include boolean kingSide and queenSide values.',
     );
@@ -517,7 +524,7 @@ describe('validateGameState', () => {
           piece('white-king', 'king', 'white', { file: 1, rank: 1 }),
           piece('black-king', 'king', 'black', { file: 8, rank: 8 }),
         ]),
-        standard: {
+        data: {
           castlingRights: {
             black: { kingSide: false, queenSide: false },
             white: { kingSide: false, queenSide: false },
@@ -546,30 +553,8 @@ describe('validateGameState', () => {
   });
 });
 
-function gameState(pieces: readonly Piece[], pieceTypes: GameState['pieceTypes'] = []): GameState {
-  return {
-    board: { files: 8, ranks: 8 },
-    pieces,
-    pieceTypes,
-    turn: {
-      activePlayer: 'white',
-      fullMove: 1,
-      halfMoveClock: 0,
-    },
-    ruleset: {
-      id: 'validation-test',
-      version: '0.3.0',
-      displayName: 'Validation Test',
-    },
-    standard: {
-      castlingRights: {
-        black: { kingSide: false, queenSide: false },
-        white: { kingSide: false, queenSide: false },
-      },
-    },
-    history: [],
-    result: { kind: 'active' },
-  };
+function gameState(pieces: readonly Piece[], pieceTypes: readonly PieceType[] = []): GameState {
+  return chessState({ pieces, pieceTypes });
 }
 
 function piece(id: string, typeId: string, owner: PlayerId, position: Coordinate): Piece {

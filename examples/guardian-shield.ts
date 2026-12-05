@@ -46,11 +46,9 @@ const game = createCustomGame({
   ],
   pieceTypes: [guardian],
   activePlayer: 'black',
-  ruleset: {
-    id: 'guardian-shield-demo',
-    version: '1.0.0',
-    displayName: 'Guardian Shield Demo',
-  },
+  id: 'guardian-shield-demo',
+  version: '1.0.0',
+  displayName: 'Guardian Shield Demo',
 });
 
 const rookMoves = generateLegalMoves(game).filter((move) => move.pieceId === 'black-rook');

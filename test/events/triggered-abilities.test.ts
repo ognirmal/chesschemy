@@ -1,3 +1,5 @@
+import type { PieceType } from '../../src/index.js';
+import { chessState } from '../support/chess-state.js';
 import type { Coordinate, GameState, Piece, PlayerId } from '../../src/index.js';
 import type { AbilityDefinition } from '../../src/abilities/index.js';
 import type { GameEvent } from '../../src/events/index.js';
@@ -238,7 +240,7 @@ describe('triggered abilities', () => {
   });
 });
 
-function selfCheckTriggerState(pieceTypes: GameState['pieceTypes']): GameState {
+function selfCheckTriggerState(pieceTypes: readonly PieceType[]): GameState {
   return gameState(
     [
       piece('white-king', 'king', 'white', { file: 5, rank: 1 }),
@@ -253,32 +255,10 @@ function selfCheckTriggerState(pieceTypes: GameState['pieceTypes']): GameState {
 
 function gameState(
   pieces: readonly Piece[],
-  pieceTypes: GameState['pieceTypes'] = [],
+  pieceTypes: readonly PieceType[] = [],
   activePlayer: PlayerId = 'white',
 ): GameState {
-  return {
-    board: { files: 8, ranks: 8 },
-    pieces,
-    pieceTypes,
-    turn: {
-      activePlayer,
-      fullMove: 1,
-      halfMoveClock: 0,
-    },
-    ruleset: {
-      id: 'trigger-test',
-      version: '0.2.0',
-      displayName: 'Trigger Test',
-    },
-    standard: {
-      castlingRights: {
-        black: { kingSide: false, queenSide: false },
-        white: { kingSide: false, queenSide: false },
-      },
-    },
-    history: [],
-    result: { kind: 'active' },
-  };
+  return chessState({ pieces, pieceTypes, activePlayer });
 }
 
 function piece(id: string, typeId: string, owner: PlayerId, position: Coordinate): Piece {

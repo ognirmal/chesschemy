@@ -1,9 +1,10 @@
+import { chessState } from '../support/chess-state.js';
 import type { Coordinate, GameState, Piece, PlayerId, Move } from '../../src/index.js';
 import { createGame } from '../../src/core/index.js';
 import {
   generatePseudoLegalMoves,
   generatePseudoLegalMovesForPiece,
-} from '../../src/movement/standard-move-generation.js';
+} from '../../src/movement/move-generation.js';
 
 describe('standard pseudo-legal move generation', () => {
   it('generates 20 active-player moves from the standard initial position', () => {
@@ -112,22 +113,7 @@ describe('standard pseudo-legal move generation', () => {
 });
 
 function gameState(pieces: readonly Piece[], activePlayer: PlayerId = 'white'): GameState {
-  return {
-    board: { files: 8, ranks: 8 },
-    pieces,
-    turn: {
-      activePlayer,
-      fullMove: 1,
-      halfMoveClock: 0,
-    },
-    ruleset: {
-      id: 'standard-chess',
-      version: '0.1.0',
-      displayName: 'Standard Chess',
-    },
-    history: [],
-    result: { kind: 'active' },
-  };
+  return chessState({ pieces, activePlayer });
 }
 
 function piece(id: string, typeId: string, owner: PlayerId, position: Coordinate): Piece {

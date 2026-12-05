@@ -5,7 +5,7 @@ let game = createGame();
 console.log({
   activePlayer: game.turn.activePlayer,
   pieceCount: game.pieces.length,
-  ruleset: game.ruleset.displayName,
+  ruleset: game.mode.displayName,
 });
 
 console.log({

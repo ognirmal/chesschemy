@@ -1,3 +1,4 @@
+import { chessState, type ChessStateOptions } from '../support/chess-state.js';
 import type { Coordinate, GameState, Piece, PlayerId } from '../../src/index.js';
 import { createGame } from '../../src/core/index.js';
 import { definePiece } from '../../src/pieces/index.js';
@@ -16,12 +17,12 @@ describe('FEN serialization', () => {
     expect(state.board).toEqual({ files: 8, ranks: 8 });
     expect(fromAlias).toEqual(state);
     expect(state.pieces).toHaveLength(32);
-    expect(state.turn).toEqual({
+    expect(state.turn).toMatchObject({
       activePlayer: 'white',
       halfMoveClock: 0,
-      fullMove: 1,
+      number: 1,
     });
-    expect(state.standard).toEqual({
+    expect(state.data).toEqual({
       castlingRights: {
         black: { kingSide: true, queenSide: true },
         white: { kingSide: true, queenSide: true },
@@ -37,18 +38,19 @@ describe('FEN serialization', () => {
         piece('black-king', 'king', 'black', { file: 5, rank: 8 }),
         piece('black-pawn', 'pawn', 'black', { file: 4, rank: 5 }),
       ],
-      'black',
+      'white',
       {
+        castlingRights: { white: { kingSide: false, queenSide: true } },
         enPassantTarget: { file: 4, rank: 6 },
         halfMoveClock: 7,
-        fullMove: 12,
+        number: 12,
       },
     );
 
     const fen = formatFen(state);
     const restored = parseFen(fen);
 
-    expect(fen).toBe('4k3/8/8/3p4/8/8/8/R3K3 b Q d6 7 12');
+    expect(fen).toBe('4k3/8/8/3p4/8/8/8/R3K3 w Q d6 7 12');
     expect(formatFen(restored)).toBe(fen);
   });
 
@@ -72,15 +74,14 @@ describe('FEN serialization', () => {
 
     expect(() =>
       formatFen({
-        ...gameState(
-          [
+        ...chessState({
+          pieces: [
             piece('white-king', 'king', 'white', { file: 1, rank: 1 }),
             piece('white-wizard', 'wizard', 'white', { file: 2, rank: 1 }),
             piece('black-king', 'king', 'black', { file: 8, rank: 8 }),
           ],
-          'white',
-        ),
-        pieceTypes: [wizard],
+          pieceTypes: [wizard],
+        }),
       }),
     ).toThrow('FEN serialization does not support piece type: wizard.');
 
@@ -97,9 +98,10 @@ describe('FEN serialization', () => {
 });
 
 interface GameStateOptions {
+  readonly castlingRights?: ChessStateOptions['castlingRights'];
   readonly enPassantTarget?: Coordinate;
   readonly halfMoveClock?: number;
-  readonly fullMove?: number;
+  readonly number?: number;
 }
 
 function gameState(
@@ -107,31 +109,14 @@ function gameState(
   activePlayer: PlayerId = 'white',
   options: GameStateOptions = {},
 ): GameState {
-  return {
-    board: { files: 8, ranks: 8 },
+  return chessState({
     pieces,
-    turn: {
-      activePlayer,
-      halfMoveClock: options.halfMoveClock ?? 0,
-      fullMove: options.fullMove ?? 1,
-    },
-    ruleset: {
-      id: 'standard-chess',
-      version: '0.1.0',
-      displayName: 'Standard Chess',
-    },
-    standard: {
-      castlingRights: {
-        black: { kingSide: false, queenSide: false },
-        white: { kingSide: false, queenSide: true },
-      },
-      ...(options.enPassantTarget === undefined
-        ? {}
-        : { enPassantTarget: options.enPassantTarget }),
-    },
-    history: [],
-    result: { kind: 'active' },
-  };
+    activePlayer,
+    castlingRights: options.castlingRights,
+    enPassantTarget: options.enPassantTarget,
+    halfMoveClock: options.halfMoveClock,
+    turnNumber: options.number,
+  });
 }
 
 function piece(id: string, typeId: string, owner: PlayerId, position: Coordinate): Piece {

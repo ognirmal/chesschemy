@@ -1,225 +1,168 @@
-import { isCoordinateInsideBoard, isSameCoordinate } from '../core/coordinates.js';
-import { ValidationError } from '../core/errors.js';
+import type { AbilityContext, AbilityDefinition } from '../abilities/ability-definition.js';
+import { checkTarget } from '../abilities/target-rules.js';
+import { ChainDepthError, ValidationError } from '../core/errors.js';
 import type { AbilityAction, Coordinate, GameState, Piece } from '../core/types.js';
-import { findPieceAt } from '../movement/occupancy.js';
-import type { AbilityDefinition, AbilityTargetRules } from '../abilities/ability-definition.js';
-import type { PieceType } from '../pieces/piece-type.js';
+import { getPieceType } from '../pieces/piece-type.js';
 import { isInCheck } from '../rules/attack-detection.js';
-import { tickPieceStatuses } from '../statuses/status-effect.js';
+import { hasAbilityCooldown } from '../statuses/status-effect.js';
+import { getChangeEvents } from './change-events.js';
 import type { GameEvent } from './game-event.js';
 
+export const DEFAULT_CHAIN_DEPTH_LIMIT = 16;
+export const MAX_CHAIN_DEPTH_LIMIT = 64;
+
+interface QueuedEvent {
+  readonly event: GameEvent;
+  readonly chain: readonly string[];
+}
+
+interface Trigger {
+  readonly source: Piece;
+  readonly ability: AbilityDefinition;
+}
+
+/**
+ * Resolves triggers first in, first out. For one event they run by priority,
+ * active player first, board order, piece id and ability id. Events caused by a
+ * trigger join the back of the queue, one level deeper in the chain.
+ */
 export function resolveTriggeredAbilities(
   state: GameState,
   events: readonly GameEvent[],
 ): GameState {
-  return events.reduce(resolveTriggeredAbilitiesForEvent, state);
-}
+  const limit = Math.min(
+    state.mode.chainDepthLimit ?? DEFAULT_CHAIN_DEPTH_LIMIT,
+    MAX_CHAIN_DEPTH_LIMIT,
+  );
+  const queue: QueuedEvent[] = events.map((event) => ({ event, chain: [] }));
+  let current = state;
 
-function resolveTriggeredAbilitiesForEvent(state: GameState, event: GameEvent): GameState {
-  const stateAfterTriggers = getTriggerSources(state, event).reduce((nextState, source) => {
-    const definition = getPieceType(nextState, source.typeId);
-    if (definition === undefined) {
-      return nextState;
+  // The queue grows while it is being read; array iteration includes new entries.
+  for (const { event, chain } of queue) {
+    for (const trigger of collectTriggers(current, event)) {
+      const source =
+        current.pieces.find((piece) => piece.id === trigger.source.id) ??
+        (isSubject(event, trigger.source) ? trigger.source : undefined);
+
+      if (source === undefined || !shouldResolve(current, source, trigger.ability, event)) {
+        continue;
+      }
+
+      const nextChain = [...chain, `${source.id}:${trigger.ability.id}`];
+      if (nextChain.length > limit) {
+        throw new ChainDepthError(limit, nextChain);
+      }
+
+      const next = applyTrigger(current, source, trigger.ability, event);
+      queue.push(
+        ...getChangeEvents(current, next).map((caused) => ({ event: caused, chain: nextChain })),
+      );
+      current = next;
     }
+  }
 
-    return getTriggeredAbilities(definition, nextState, source).reduce(
-      (stateAfterAbility, ability) =>
-        shouldResolveAbility(stateAfterAbility, source, ability, event)
-          ? applyTriggeredAbility(stateAfterAbility, source, ability, event)
-          : stateAfterAbility,
-      nextState,
-    );
-  }, state);
-
-  return event.kind === 'turn:ended'
-    ? tickStatusesForPlayer(stateAfterTriggers, event.previousPlayer)
-    : stateAfterTriggers;
+  return current;
 }
 
-function getTriggerSources(state: GameState, event: GameEvent): readonly Piece[] {
+function collectTriggers(state: GameState, event: GameEvent): readonly Trigger[] {
+  const leaving = getLeavingPiece(event);
   const candidates =
-    event.kind === 'piece:captured' && !state.pieces.some((piece) => piece.id === event.piece.id)
-      ? [...state.pieces, event.piece]
-      : [...state.pieces];
+    leaving !== undefined && !state.pieces.some((piece) => piece.id === leaving.id)
+      ? [...state.pieces, leaving]
+      : state.pieces;
 
-  return candidates.sort(comparePiecesByBoardOrder);
+  return candidates
+    .flatMap((source) => {
+      const type = getPieceType(state, source.typeId);
+      const abilities = type?.getAbilities?.({ state, piece: source }) ?? type?.abilities ?? [];
+
+      return abilities
+        .filter(
+          (ability) => ability.kind === 'triggered' && shouldResolve(state, source, ability, event),
+        )
+        .map((ability) => ({ source, ability }));
+    })
+    .sort((left, right) => compareTriggers(state, left, right));
 }
 
-function getTriggeredAbilities(
-  definition: PieceType,
-  state: GameState,
-  source: Piece,
-): readonly AbilityDefinition[] {
-  const behaviorContext = { state, piece: source };
-  return (definition.getAbilities?.(behaviorContext) ?? definition.abilities ?? []).filter(
-    (ability) => ability.kind === 'triggered',
+function compareTriggers(state: GameState, left: Trigger, right: Trigger): number {
+  const active = state.turn.activePlayer;
+
+  return (
+    (left.ability.priority ?? 0) - (right.ability.priority ?? 0) ||
+    Number(right.source.owner === active) - Number(left.source.owner === active) ||
+    left.source.position.rank - right.source.position.rank ||
+    left.source.position.file - right.source.position.file ||
+    left.source.id.localeCompare(right.source.id) ||
+    left.ability.id.localeCompare(right.ability.id)
   );
 }
 
-function shouldResolveAbility(
+function getLeavingPiece(event: GameEvent): Piece | undefined {
+  return event.kind === 'piece:captured' || event.kind === 'piece:removed'
+    ? event.piece
+    : undefined;
+}
+
+function isSubject(event: GameEvent, piece: Piece): boolean {
+  return getLeavingPiece(event)?.id === piece.id;
+}
+
+function shouldResolve(
   state: GameState,
   source: Piece,
   ability: AbilityDefinition,
   event: GameEvent,
 ): boolean {
-  const context = {
-    state,
-    source,
-    ability,
-    event,
-  };
-
-  if (ability.shouldTrigger !== undefined) {
-    return ability.shouldTrigger(context);
+  if (hasAbilityCooldown(source, ability.id)) {
+    return false;
   }
 
-  return ability.canActivate?.(context) === true;
+  const context: AbilityContext = { state, source, ability, event };
+  return ability.shouldTrigger?.(context) ?? ability.canActivate?.(context) === true;
 }
 
-function applyTriggeredAbility(
+function applyTrigger(
   state: GameState,
   source: Piece,
   ability: AbilityDefinition,
   event: GameEvent,
 ): GameState {
-  const target = ability.resolveTarget?.({ state, source, ability, event });
-  validateTriggeredTarget(state, source, ability, target);
-
-  const action = toAbilityAction(source, ability, target);
-  const baseContext = {
-    state,
-    source,
-    ability,
-    action,
-    event,
-    ...(target === undefined ? {} : { target }),
-  };
-
-  const effectedState = ability.effects.reduce(
-    (nextState, effect) => effect.apply({ ...baseContext, state: nextState }),
-    state,
-  );
-
-  if (ability.allowsSelfCheck !== true && isInCheck(effectedState, source.owner)) {
-    throw new ValidationError(
-      `Triggered ability ${ability.id} would leave ${source.owner}'s king in check.`,
-    );
-  }
-
-  return effectedState;
-}
-
-function validateTriggeredTarget(
-  state: GameState,
-  source: Piece,
-  ability: AbilityDefinition,
-  target: Coordinate | undefined,
-): void {
-  const rules = ability.target;
-
-  if (target === undefined) {
-    if (rules !== undefined && rules.required !== false) {
-      throw new ValidationError(`Triggered ability ${ability.id} requires a target.`);
-    }
-
-    return;
-  }
-
-  if (!isCoordinateInsideBoard(target, state.board)) {
-    throw new ValidationError(`Target is outside the board: ${targetKey(target)}`);
-  }
-
-  if (rules === undefined) {
-    return;
-  }
-
-  if (rules.includeSelf !== true && isSameCoordinate(source.position, target)) {
-    throw new ValidationError(`Triggered ability ${ability.id} cannot target its source square.`);
-  }
-
-  if (rules.range !== undefined && getDistance(source.position, target, rules) > rules.range) {
-    throw new ValidationError(`Target is out of range for triggered ability ${ability.id}.`);
-  }
-
-  const targetPiece = findPieceAt(state.pieces, target);
-  const occupancy = rules.occupancy ?? 'any';
-  if (!doesOccupancyMatch(occupancy, source, targetPiece)) {
-    throw new ValidationError(
-      `Target does not satisfy ${occupancy} occupancy for triggered ability ${ability.id}.`,
-    );
-  }
-
-  const action = toAbilityAction(source, ability, target);
-  const context = { state, source, ability, action, target };
-  if (rules.validate?.(context) === false) {
-    throw new ValidationError(`Target is invalid for triggered ability ${ability.id}.`);
-  }
-}
-
-function doesOccupancyMatch(
-  occupancy: NonNullable<AbilityTargetRules['occupancy']>,
-  source: Piece,
-  targetPiece: Piece | undefined,
-): boolean {
-  switch (occupancy) {
-    case 'any':
-      return true;
-    case 'empty':
-      return targetPiece === undefined;
-    case 'occupied':
-      return targetPiece !== undefined;
-    case 'enemy':
-      return targetPiece !== undefined && targetPiece.owner !== source.owner;
-    case 'friendly':
-      return targetPiece?.owner === source.owner;
-  }
-}
-
-function getDistance(source: Coordinate, target: Coordinate, rules: AbilityTargetRules): number {
-  const fileDistance = Math.abs(target.file - source.file);
-  const rankDistance = Math.abs(target.rank - source.rank);
-
-  if (rules.distance === 'manhattan') {
-    return fileDistance + rankDistance;
-  }
-
-  return Math.max(fileDistance, rankDistance);
-}
-
-function toAbilityAction(
-  source: Piece,
-  ability: AbilityDefinition,
-  target: Coordinate | undefined,
-): AbilityAction {
-  return {
+  const target: Coordinate | undefined = ability.resolveTarget?.({ state, source, ability, event });
+  const action: AbilityAction = {
     kind: 'ability',
     pieceId: source.id,
     abilityId: ability.id,
     ...(target === undefined ? {} : { target }),
   };
-}
 
-function comparePiecesByBoardOrder(left: Piece, right: Piece): number {
-  return (
-    left.position.rank - right.position.rank ||
-    left.position.file - right.position.file ||
-    left.id.localeCompare(right.id)
+  const problem = checkTarget(state, source, ability, target, 'Triggered ability');
+  if (problem !== undefined) {
+    throw new ValidationError(problem);
+  }
+
+  const effected = ability.effects.reduce(
+    (next, effect) =>
+      effect.apply({
+        state: next,
+        source,
+        ability,
+        action,
+        event,
+        ...(target === undefined ? {} : { target }),
+      }),
+    state,
   );
-}
 
-function getPieceType(state: GameState, typeId: string): PieceType | undefined {
-  return state.pieceTypes?.find((definition) => definition.id === typeId);
-}
+  if (
+    ability.allowsSelfCheck !== true &&
+    effected.mode.rules?.protectsRoyals !== false &&
+    isInCheck(effected, source.owner)
+  ) {
+    throw new ValidationError(
+      `Triggered ability ${ability.id} would leave ${source.owner}'s king in check.`,
+    );
+  }
 
-function targetKey(target: Coordinate): string {
-  return `${String(target.file)},${String(target.rank)}`;
-}
-
-function tickStatusesForPlayer(state: GameState, playerId: string): GameState {
-  return {
-    ...state,
-    pieces: state.pieces.map((piece) =>
-      piece.owner === playerId ? tickPieceStatuses(piece) : piece,
-    ),
-  };
+  return effected;
 }

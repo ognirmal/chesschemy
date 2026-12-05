@@ -89,7 +89,8 @@ Check and outcome APIs:
 - `isStalemate(state, playerId?)`
 - `isInsufficientMaterial(state)`
 - `getGameOutcome(state)`
-- `standardRuleset`
+- `applyAction`, `validateAction`, `getLegalActions`: the single path by which a game advances
+- Objectives: `checkmate`, `stalemate`, `royalCaptured`, `eliminated`, `reachSquare`, `fiftyMoveRule`, `threefoldRepetition`
 
 ```ts
 import { makeMove, validateMove } from 'chesschemy/rules';
@@ -336,14 +337,15 @@ Use `serializeGame` for custom variants. The payload intentionally omits piece
 definitions, ability callbacks, and effect functions; pass definitions to `deserializeGame`
 when restoring. Use `formatFen` for standard chess positions.
 
-## Presets
+## Modes
 
-Subpath: `chesschemy/presets`
+Subpath: `chesschemy/modes`
 
-- `standardPreset`: creates the standard 8x8 starting state.
-- Type: `GamePreset`
+- `standardMode`: standard chess as an ordinary `GameMode`.
+- `createStandardMode(options)`: standard rules with a custom id, players or piece types.
+- `createStandardSetup()`, `getStandardData(state)`: starting position and typed access to castling and en passant data.
 
-Most applications should call `createGame()` instead of using the preset directly.
+A `GameMode` (see `defineMode` in `chesschemy/core`) bundles the board, piece types, action types, turn policy, objectives and rule hooks. Most applications should call `createGame()`.
 
 ## Validation
 
@@ -354,16 +356,13 @@ Subpath: `chesschemy/validation`
 
 Validation currently enforces positive board dimensions, unique piece ids, known
 piece types, on-board placement, no overlapping pieces, JSON-friendly
-piece state, exactly two players, exactly one king per player, non-adjacent
-kings, and standard castling-state consistency when `state.standard` is present.
+piece state, exactly two players, turn and resource counters, and JSON-friendly mode data. The mode adds its own checks; standard chess requires exactly one king per player, non-adjacent kings and consistent castling and en passant data.
 
 ## Public But Lower Level
 
 Some exports are useful for advanced integration, but most applications will not
 need them directly:
 
-- `Ruleset` and `RuleCheckResult` describe ruleset metadata validation.
-- `standardRuleset` is the built-in standard-chess ruleset object.
 - `PieceRegistry` is a small helper for definition lookup.
 - `canCaptureTarget` evaluates passive capture hooks for custom rules logic.
 

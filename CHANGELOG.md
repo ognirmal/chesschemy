@@ -10,6 +10,26 @@
   `GameState.status` is now `GameState.result`.
 - Breaking: serialization version is now 2. Version 1 saves cannot be loaded.
 - Renamed source files to kebab-case. Package subpaths are unchanged.
+- A frozen piece can no longer use active abilities, and a `cooldown:<abilityId>`
+  status now blocks that ability (active and triggered) in the engine instead of
+  relying on `canActivate`. Passive and triggered abilities of frozen pieces still
+  work. Cooldown rejections now report `Ability <id> is on cooldown.`
+
+- Breaking: the generic core. `ruleset` and `presets` are replaced by `GameMode`
+  (`defineMode`) and `chesschemy/modes`; standard chess is `standardMode`. Games
+  advance only through `applyAction`. Saves store the mode id and version.
+- Breaking: `GameState.standard` is now `GameState.data`; `turn.fullMove` is
+  `turn.number`.
+
+### Added
+
+- Optional kings, blocked board squares, multiple actions per turn, turn resources,
+  reaction windows, trigger `priority` with a fixed resolution order, and a chain
+  depth limit (`ChainDepthError`).
+- Objectives: checkmate, stalemate, royal captured, elimination, reach a square,
+  fifty-move rule and threefold repetition.
+- Perft tests against published reference counts, regression tests for the bugs
+  found in 0.7 (`test/regressions.test.ts`), and three non-chess test modes.
 
 ## 0.7.1 - 2026-06-01
 

@@ -50,16 +50,14 @@ describe('createGame', () => {
         },
       ],
       pieceTypes: [wazir],
-      ruleset: {
-        id: 'wazir-test',
-        version: '1.0.0',
-        displayName: 'Wazir Test',
-      },
+      id: 'wazir-test',
+      version: '1.0.0',
+      displayName: 'Wazir Test',
     });
 
-    expect(state.turn).toEqual({
+    expect(state.turn).toMatchObject({
       activePlayer: 'white',
-      fullMove: 1,
+      number: 1,
       halfMoveClock: 0,
     });
     expect(state.history).toEqual([]);
@@ -90,18 +88,16 @@ describe('createGame', () => {
         },
       ],
       activePlayer: 'black',
-      fullMove: 7,
+      turnNumber: 7,
       halfMoveClock: 3,
-      ruleset: {
-        id: 'small-board',
-        version: '1.0.0',
-        displayName: 'Small Board',
-      },
+      id: 'small-board',
+      version: '1.0.0',
+      displayName: 'Small Board',
     });
 
-    expect(state.turn).toEqual({
+    expect(state.turn).toMatchObject({
       activePlayer: 'black',
-      fullMove: 7,
+      number: 7,
       halfMoveClock: 3,
     });
   });

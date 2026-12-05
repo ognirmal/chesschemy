@@ -9,7 +9,7 @@ const domainExports = [
   'events',
   'movement',
   'pieces',
-  'presets',
+  'modes',
   'queries',
   'rules',
   'serialization',

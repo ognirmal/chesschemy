@@ -9,7 +9,12 @@ export {
   getActivePlayer,
   ValidationError,
   createCustomGame,
+  ChainDepthError,
+  defineMode,
+  getOpponent,
+  isPlayableSquare,
 } from './core/index.js';
+export type * from './core/mode.js';
 export type * from './core/types.js';
 
 export * from './abilities/index.js';
@@ -17,7 +22,13 @@ export * from './effects/index.js';
 export * from './events/index.js';
 export * from './movement/index.js';
 export * from './pieces/index.js';
-export * from './presets/index.js';
+export {
+  createStandardMode,
+  createStandardSetup,
+  getStandardData,
+  standardMode,
+} from './modes/index.js';
+export type { DrawRule, StandardData, StandardModeOptions } from './modes/index.js';
 export * from './statuses/index.js';
 export * from './validation/index.js';
 
@@ -61,6 +72,15 @@ export {
   makeMove,
   parseSan,
   getResult,
-  standardRuleset,
+  applyAction,
+  validateAction,
+  getLegalActions,
+  checkmate,
+  stalemate,
+  royalCaptured,
+  eliminated,
+  reachSquare,
+  fiftyMoveRule,
+  threefoldRepetition,
   validateMove,
 } from './rules/index.js';

@@ -1,9 +1,21 @@
-import { coordinateKey, isCoordinateInsideBoard } from '../core/coordinates.js';
-import type { BoardDimensions, Coordinate, Piece } from '../core/types.js';
+import { isPlayableSquare } from '../core/coordinates.js';
+import type { BoardSpec, Coordinate, Piece } from '../core/types.js';
+
+// States are immutable, so one index per piece list stays valid for its lifetime.
+const boardIndexes = new WeakMap<readonly Piece[], ReadonlyMap<number, Piece>>();
 
 export function findPieceAt(pieces: readonly Piece[], coordinate: Coordinate): Piece | undefined {
-  const key = coordinateKey(coordinate);
-  return pieces.find((piece) => coordinateKey(piece.position) === key);
+  let index = boardIndexes.get(pieces);
+  if (index === undefined) {
+    index = new Map(pieces.map((piece) => [squareIndex(piece.position), piece]));
+    boardIndexes.set(pieces, index);
+  }
+
+  return index.get(squareIndex(coordinate));
+}
+
+function squareIndex(coordinate: Coordinate): number {
+  return coordinate.rank * 65_536 + coordinate.file;
 }
 
 export function isOccupiedByOwner(
@@ -29,9 +41,7 @@ export function isTargetAvailable(
   pieces: readonly Piece[],
   coordinate: Coordinate,
   owner: string,
-  board: BoardDimensions,
+  board: BoardSpec,
 ): boolean {
-  return (
-    isCoordinateInsideBoard(coordinate, board) && !isOccupiedByOwner(pieces, coordinate, owner)
-  );
+  return isPlayableSquare(board, coordinate) && !isOccupiedByOwner(pieces, coordinate, owner);
 }

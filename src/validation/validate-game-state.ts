@@ -1,21 +1,19 @@
-import { coordinateKey, isCoordinateInsideBoard, isSameCoordinate } from '../core/coordinates.js';
+import { coordinateKey, isCoordinateInsideBoard, isPlayableSquare } from '../core/coordinates.js';
 import { ValidationError } from '../core/errors.js';
 import type { GameState, Piece } from '../core/types.js';
 import type { AbilityDefinition } from '../abilities/ability-definition.js';
+import { isImmunePiece } from '../pieces/piece-type.js';
 import type { PieceType } from '../pieces/piece-type.js';
-import { standardPieceTypes } from '../pieces/standard-piece-types.js';
-import { isInCheck } from '../rules/attack-detection.js';
+import { isJsonObject, validateJsonValue } from './json-values.js';
 
+/** Checks the generic invariants of a state, then the mode's own rules. */
 export function validateGameState(state: GameState): void {
-  if (state.board.files < 1 || state.board.ranks < 1) {
-    throw new ValidationError('Board dimensions must be positive.');
-  }
-
+  validateBoard(state);
   validateTurnState(state);
 
   const occupied = new Set<string>();
   const pieceIds = new Set<string>();
-  const typeIds = validatePieceTypes(state.pieceTypes ?? []);
+  const typeIds = validatePieceTypes(state.mode.pieceTypes);
 
   for (const piece of state.pieces) {
     if (piece.id.length === 0) {
@@ -32,7 +30,7 @@ export function validateGameState(state: GameState): void {
       throw new ValidationError(`Piece ${piece.id} references unknown type: ${piece.typeId}.`);
     }
 
-    if (!isCoordinateInsideBoard(piece.position, state.board)) {
+    if (!isPlayableSquare(state.board, piece.position)) {
       throw new ValidationError(`Piece ${piece.id} is outside the board.`);
     }
 
@@ -42,34 +40,72 @@ export function validateGameState(state: GameState): void {
     }
 
     occupied.add(key);
-    validatePieceState(piece);
+    validatePieceState(state, piece);
   }
 
-  validateRuleEvaluatedState(state);
-  validateStandardChessState(state);
+  if (!isJsonObject(state.data)) {
+    throw new ValidationError('Game data must be a JSON object.');
+  }
+
+  validateJsonValue(state.data, 'Game data');
+  state.mode.rules?.validateState?.(state);
+
+  for (const piece of state.pieces) {
+    if (!state.mode.players.includes(piece.owner)) {
+      throw new ValidationError(`Piece ${piece.id} has unknown owner: ${piece.owner}.`);
+    }
+  }
+}
+
+function validateBoard(state: GameState): void {
+  const { files, ranks, blocked = [] } = state.board;
+
+  if (!Number.isInteger(files) || !Number.isInteger(ranks) || files < 1 || ranks < 1) {
+    throw new ValidationError('Board dimensions must be positive.');
+  }
+
+  if (blocked.some((square) => !isCoordinateInsideBoard(square, state.board))) {
+    throw new ValidationError('Blocked squares must be inside the board.');
+  }
 }
 
 function validateTurnState(state: GameState): void {
-  if (!Number.isInteger(state.turn.fullMove) || state.turn.fullMove < 1) {
-    throw new ValidationError('Turn fullMove must be a positive integer.');
+  const { turn } = state;
+
+  if (!Number.isInteger(turn.number) || turn.number < 1) {
+    throw new ValidationError('Turn number must be a positive integer.');
   }
 
-  if (!Number.isInteger(state.turn.halfMoveClock) || state.turn.halfMoveClock < 0) {
+  if (!isCount(turn.halfMoveClock)) {
     throw new ValidationError('Turn halfMoveClock must be a non-negative integer.');
   }
 
+  if (!isCount(turn.actionsTaken)) {
+    throw new ValidationError('Turn actionsTaken must be a non-negative integer.');
+  }
+
+  if (!Object.values(turn.resources).every(isCount)) {
+    throw new ValidationError('Turn resources must be non-negative integers.');
+  }
+
   if (
-    state.pieces.length > 0 &&
-    !state.pieces.some((piece) => piece.owner === state.turn.activePlayer)
+    !state.mode.players.includes(turn.activePlayer) ||
+    (state.result.kind === 'active' &&
+      state.pieces.length > 0 &&
+      !state.pieces.some((piece) => piece.owner === turn.activePlayer))
   ) {
-    throw new ValidationError(`Active player has no pieces: ${state.turn.activePlayer}.`);
+    throw new ValidationError(`Active player has no pieces: ${turn.activePlayer}.`);
   }
 }
 
-function validatePieceTypes(customDefinitions: readonly PieceType[]): ReadonlySet<string> {
+function isCount(value: number): boolean {
+  return Number.isInteger(value) && value >= 0;
+}
+
+function validatePieceTypes(definitions: readonly PieceType[]): ReadonlySet<string> {
   const typeIds = new Set<string>();
 
-  for (const definition of [...standardPieceTypes, ...customDefinitions]) {
+  for (const definition of definitions) {
     if (typeof definition.id !== 'string' || definition.id.length === 0) {
       throw new ValidationError('Piece type id must be a non-empty string.');
     }
@@ -145,107 +181,20 @@ function validateAbilityDefinition(definition: PieceType, ability: AbilityDefini
   }
 }
 
-function validateRuleEvaluatedState(state: GameState): void {
-  const players = [...new Set(state.pieces.map((piece) => piece.owner))].sort();
-
-  if (players.length !== 2) {
-    throw new ValidationError('Chesschemy requires exactly two players.');
-  }
-
-  for (const playerId of players) {
-    const kings = state.pieces.filter(
-      (piece) => piece.owner === playerId && piece.typeId === 'king',
-    );
-
-    if (kings.length !== 1) {
-      throw new ValidationError(
-        `Player ${playerId} must have exactly one king; found ${String(kings.length)}.`,
-      );
-    }
-  }
-
-  const [firstKing, secondKing] = state.pieces
-    .filter((piece) => piece.typeId === 'king')
-    .sort((left, right) => left.owner.localeCompare(right.owner));
-
-  if (firstKing === undefined || secondKing === undefined) {
-    return;
-  }
-
-  if (areKingsAdjacent(firstKing, secondKing)) {
-    throw new ValidationError('Kings cannot occupy adjacent squares.');
-  }
-
-  const checkedPlayers = players.filter((playerId) => isInCheck(state, playerId));
-  if (checkedPlayers.length === 2) {
-    throw new ValidationError('Both kings cannot be in check.');
-  }
-}
-
-function validateStandardChessState(state: GameState): void {
-  if (state.standard === undefined) {
-    return;
-  }
-
-  if (!isPlainObject(state.standard.castlingRights)) {
-    throw new ValidationError('Standard castling rights must be a JSON object.');
-  }
-
-  const players = [...new Set(state.pieces.map((piece) => piece.owner))].sort();
-  const castlingPlayers = Object.keys(state.standard.castlingRights).sort();
-
-  if (
-    castlingPlayers.length !== players.length ||
-    castlingPlayers.some((playerId, index) => playerId !== players[index])
-  ) {
-    throw new ValidationError('Standard castling rights must match the current players.');
-  }
-
-  for (const [playerId, rights] of Object.entries(state.standard.castlingRights)) {
-    if (
-      rights === undefined ||
-      typeof rights.kingSide !== 'boolean' ||
-      typeof rights.queenSide !== 'boolean'
-    ) {
-      throw new ValidationError(
-        `Standard castling rights for ${playerId} must include boolean kingSide and queenSide values.`,
-      );
-    }
-  }
-
-  if (
-    state.standard.enPassantTarget !== undefined &&
-    !isCoordinateInsideBoard(state.standard.enPassantTarget, state.board)
-  ) {
-    throw new ValidationError('Standard en passant target must be inside the board.');
-  }
-}
-
-function areKingsAdjacent(firstKing: Piece, secondKing: Piece): boolean {
-  if (isSameCoordinate(firstKing.position, secondKing.position)) {
-    return true;
-  }
-
-  return (
-    Math.abs(firstKing.position.file - secondKing.position.file) <= 1 &&
-    Math.abs(firstKing.position.rank - secondKing.position.rank) <= 1
-  );
-}
-
-function validatePieceState(piece: Piece): void {
+function validatePieceState(state: GameState, piece: Piece): void {
   if (piece.state === undefined) {
     return;
   }
 
-  if (!isPlainObject(piece.state)) {
+  if (!isJsonObject(piece.state)) {
     throw new ValidationError(`Piece ${piece.id} state must be a JSON object.`);
   }
 
   validateJsonValue(piece.state, `Piece ${piece.id} state`);
-  validatePieceStatuses(piece);
+  validatePieceStatuses(state, piece);
 }
 
-function validatePieceStatuses(piece: Piece): void {
+function validatePieceStatuses(state: GameState, piece: Piece): void {
   if (piece.state === undefined || !('statuses' in piece.state)) {
     return;
   }
@@ -255,14 +204,14 @@ function validatePieceStatuses(piece: Piece): void {
     throw new ValidationError(`Piece ${piece.id} statuses must be an array.`);
   }
 
-  if (piece.typeId === 'king' && statuses.length > 0) {
-    throw new ValidationError(`King ${piece.id} cannot have statuses.`);
+  if (isImmunePiece(state, piece) && statuses.length > 0) {
+    throw new ValidationError(`Piece ${piece.id} is immune and cannot have statuses.`);
   }
 
   statuses.forEach((status, index) => {
     const path = `Piece ${piece.id} status ${String(index)}`;
 
-    if (!isPlainObject(status)) {
+    if (!isJsonObject(status)) {
       throw new ValidationError(`${path} must be a JSON object.`);
     }
 
@@ -281,56 +230,8 @@ function validatePieceStatuses(piece: Piece): void {
       throw new ValidationError(`${path} duration must be a positive integer.`);
     }
 
-    if ('data' in status && !isPlainObject(status.data)) {
+    if ('data' in status && !isJsonObject(status.data)) {
       throw new ValidationError(`${path} data must be a JSON object.`);
     }
   });
-}
-
-function validateJsonValue(value: unknown, path: string, seen = new WeakSet()): void {
-  if (
-    value === null ||
-    typeof value === 'string' ||
-    typeof value === 'boolean' ||
-    (typeof value === 'number' && Number.isFinite(value))
-  ) {
-    return;
-  }
-
-  if (Array.isArray(value)) {
-    validateJsonObjectNotSeen(value, path, seen);
-    value.forEach((entry, index) => {
-      validateJsonValue(entry, `${path}[${String(index)}]`, seen);
-    });
-    seen.delete(value);
-    return;
-  }
-
-  if (isPlainObject(value)) {
-    validateJsonObjectNotSeen(value, path, seen);
-    for (const [key, entry] of Object.entries(value)) {
-      validateJsonValue(entry, `${path}.${key}`, seen);
-    }
-    seen.delete(value);
-    return;
-  }
-
-  throw new ValidationError(`${path} must be JSON-serializable.`);
-}
-
-function validateJsonObjectNotSeen(value: object, path: string, seen: WeakSet<object>): void {
-  if (seen.has(value)) {
-    throw new ValidationError(`${path} must not contain circular references.`);
-  }
-
-  seen.add(value);
-}
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    return false;
-  }
-
-  const prototype: unknown = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
 }
