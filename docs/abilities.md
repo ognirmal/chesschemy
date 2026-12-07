@@ -152,8 +152,45 @@ const shieldAdjacentAlly: AbilityDefinition = {
 };
 ```
 
+The same rule as a building block:
+
+```ts
+import { createCapturePrevention } from 'chesschemy/abilities';
+
+const shield = createCapturePrevention({
+  id: 'shield-adjacent-ally',
+  displayName: 'Shield Adjacent Ally',
+  of: 'allies',
+  within: 1,
+});
+```
+
 See [Passive Abilities](passive-abilities.md) for design notes and the current
 supported hook.
+
+## Compose Abilities From Blocks
+
+`createActiveAbility` and `createTriggeredAbility` take a `when` condition built
+from `allOf`, `anyOf`, `negate`, `hasSourceStatus`, `hasResource`, `isTurnOf` and
+`matchesEventPiece`. A triggered ability can aim at a square of its event with
+`targetFrom`.
+
+```ts
+import { createTriggeredAbility, matchesEventPiece } from 'chesschemy/abilities';
+import { removeTargetPiece } from 'chesschemy/effects';
+
+const revenge = createTriggeredAbility({
+  id: 'revenge',
+  displayName: 'Revenge',
+  on: 'piece:captured',
+  when: matchesEventPiece({ role: 'subject', isSource: true }),
+  targetFrom: 'event-at',
+  target: { range: 0, includeSelf: true, occupancy: 'enemy' },
+  effects: [removeTargetPiece()],
+});
+```
+
+These are the same blocks the planned JSON mode format compiles to.
 
 ## Serialize Custom Games
 

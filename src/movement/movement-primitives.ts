@@ -10,6 +10,8 @@ export interface LeaperOptions {
 
 export interface SliderOptions {
   readonly directions: DirectionSet | readonly Offset[];
+  /** Most squares the piece may travel in one direction. Default: unlimited. */
+  readonly maxSteps?: number;
 }
 
 export interface StepperOptions {
@@ -51,13 +53,14 @@ export function stepper(options: StepperOptions): MovementPattern {
 
 export function slider(options: SliderOptions): MovementPattern {
   const directions = resolveDirections(options.directions);
+  const maxSteps = options.maxSteps ?? Number.POSITIVE_INFINITY;
 
   const walk = (context: MovementContext, direction: Offset): readonly Coordinate[] => {
     const targets: Coordinate[] = [];
     const [fileOffset, rankOffset] = direction;
     let target = offsetCoordinate(context.piece.position, fileOffset, rankOffset);
 
-    while (isPlayableSquare(context.state.board, target)) {
+    while (targets.length < maxSteps && isPlayableSquare(context.state.board, target)) {
       targets.push(target);
 
       if (findPieceAt(context.state.pieces, target) !== undefined) {

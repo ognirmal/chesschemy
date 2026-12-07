@@ -44,6 +44,19 @@ describe('public exports', () => {
     expect(chesschemy).toHaveProperty('serializeGame');
     expect(chesschemy).toHaveProperty('deserializeGame');
     expect(chesschemy).toHaveProperty('validateGameState');
+    expect(chesschemy).toHaveProperty('createActiveAbility');
+    expect(chesschemy).toHaveProperty('createTriggeredAbility');
+    expect(chesschemy).toHaveProperty('createCapturePrevention');
+    expect(chesschemy).toHaveProperty('allOf');
+    expect(chesschemy).toHaveProperty('anyOf');
+    expect(chesschemy).toHaveProperty('negate');
+    expect(chesschemy).toHaveProperty('hasSourceStatus');
+    expect(chesschemy).toHaveProperty('hasResource');
+    expect(chesschemy).toHaveProperty('isTurnOf');
+    expect(chesschemy).toHaveProperty('matchesEventPiece');
+    expect(chesschemy).toHaveProperty('getEventPiece');
+    expect(chesschemy).toHaveProperty('getEventSquare');
+    expect(chesschemy).toHaveProperty('createStatus');
   });
 
   it('does not expose pre-1.0 names from the package root', () => {

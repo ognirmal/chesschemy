@@ -208,7 +208,8 @@ Movement primitives generate target squares for custom pieces:
 
 - `leaper(options)`: fixed offsets, including `pattern: 'knight'`.
 - `stepper(options)`: one square in a direction set or explicit offsets.
-- `slider(options)`: repeated movement in a direction set or explicit offsets.
+- `slider(options)`: repeated movement in a direction set or explicit offsets,
+  optionally limited by `maxSteps`.
 - `stationary()`: no generated targets.
 - Types: `MovementPattern`, `MovementContext`, `PieceBehaviorContext`,
   `MoveCandidate`, `Offset`, `DirectionSet`.
@@ -232,6 +233,11 @@ Ability APIs:
 - `activateAbility(state, input)`: validate and apply an active ability.
 - `canCaptureTarget(state, attacker, targetPiece)`: evaluate passive capture
   hooks.
+- Builders: `createActiveAbility`, `createTriggeredAbility` (`on`, `when`,
+  `targetFrom`) and `createCapturePrevention` (`of: 'self' | 'allies'`, `within`,
+  `by`).
+- Conditions, each returning a `Condition`: `allOf`, `anyOf`, `negate`,
+  `hasSourceStatus`, `hasResource`, `isTurnOf`, `matchesEventPiece`.
 - Types: `AbilityDefinition`, `AbilityInput`, `AbilityValidationResult`,
   `AbilityContext`, `PassiveCaptureContext`, `AbilityTargetRules`.
 
@@ -296,6 +302,7 @@ Status APIs work with `Piece.state.statuses`:
 - `withAddedPieceStatus(piece, status)`
 - `withRemovedPieceStatus(piece, statusId)`
 - `tickPieceStatuses(piece)`
+- `createStatus(id, { duration, data })`: build a status and check its fields.
 - `getAbilityCooldownStatusId(abilityId)`
 - `hasAbilityCooldown(piece, abilityId)`
 - Type: `StatusEffect`
@@ -312,8 +319,13 @@ Public type:
 - `GameEvent`
 
 Current event kinds include `action:accepted`, `ability:used`, `piece:moved`,
-`piece:captured`, `piece:removed`, and `turn:ended`. Triggered abilities receive
-events through their ability context.
+`piece:captured`, `piece:added`, `piece:removed`, `status:added` and `turn:ended`.
+Triggered abilities receive events through their ability context.
+
+- `getEventPiece(event, role)`: the `subject` or `capturer` piece of an event.
+- `getEventSquare(context, square)`: a square of the event (`source`,
+  `event-piece`, `event-capturer`, `event-from`, `event-to` or `event-at`), used
+  by `targetFrom`.
 
 ## Serialization
 

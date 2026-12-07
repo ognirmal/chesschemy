@@ -1,9 +1,36 @@
+import { ValidationError } from '../core/errors.js';
 import type { Piece } from '../core/types.js';
 
 export interface StatusEffect {
   readonly id: string;
   readonly duration?: number;
   readonly data?: Readonly<Record<string, unknown>>;
+}
+
+export interface StatusOptions {
+  /** Turns of the owner until the status ends. Default: lasts until removed. */
+  readonly duration?: number;
+  readonly data?: Readonly<Record<string, unknown>>;
+}
+
+/** Builds a status to give to a piece. */
+export function createStatus(id: string, options: StatusOptions = {}): StatusEffect {
+  if (id.length === 0) {
+    throw new ValidationError('Status id must be a non-empty string.');
+  }
+
+  if (
+    options.duration !== undefined &&
+    !(Number.isInteger(options.duration) && options.duration > 0)
+  ) {
+    throw new ValidationError('Status duration must be a positive integer.');
+  }
+
+  return {
+    id,
+    ...(options.duration === undefined ? {} : { duration: options.duration }),
+    ...(options.data === undefined ? {} : { data: options.data }),
+  };
 }
 
 interface PieceStateWithStatuses {

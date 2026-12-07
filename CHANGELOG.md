@@ -23,6 +23,10 @@
 
 ### Added
 
+- Creator kit building blocks: `slider` `maxSteps`, conditions (`allOf`, `anyOf`,
+  `negate`, `hasSourceStatus`, `hasResource`, `isTurnOf`, `matchesEventPiece`),
+  `createActiveAbility`, `createTriggeredAbility`, `createCapturePrevention`,
+  `getEventPiece`, `getEventSquare` and `createStatus`.
 - Optional kings, blocked board squares, multiple actions per turn, turn resources,
   reaction windows, trigger `priority` with a fixed resolution order, and a chain
   depth limit (`ChainDepthError`).
