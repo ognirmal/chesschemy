@@ -206,6 +206,7 @@ Do not import from `src/*` or `dist/*`; those paths are not public API.
 - [Custom Pieces](docs/custom-pieces.md)
 - [Abilities](docs/abilities.md)
 - [Passive Abilities](docs/passive-abilities.md)
+- [JSON Modes](docs/json-modes.md)
 - [Architecture](docs/architecture.md)
 - [Security Notes](docs/security.md)
 - [Collaboration Guide](docs/collaboration.md)

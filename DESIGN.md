@@ -534,6 +534,10 @@ Limits (exported as `modeLimits`, one place to tune):
 
 ### 15.4 Compilation
 
+A triggered ability whose target does not fit its target rules does not trigger,
+instead of failing the whole action. `actionCosts` accepts only `move` and `pass`,
+because an ability carries its own `cost`.
+
 `createModeFromDefinition(definition)` validates again (a definition object can be
 built in code, not only parsed) and returns a frozen `GameMode`. Compiled modes
 hold closures over validated values only: no `eval`, no `Function`, no dynamic
@@ -546,8 +550,8 @@ same mode and the same fingerprint (section 16).
 `schema/mode-definition.schema.json` (JSON Schema, draft 2020-12) describes the
 structure, ids and limits for editors and for clients that want early feedback. It
 is **advisory**: the engine's validator is the authority, because only code can
-check the reference rules. A test keeps the schema's lists of `type` values equal to
-the validator's.
+check the reference rules. `modeVocabulary` exports the names the validator knows,
+and a test keeps the schema's lists equal to it.
 
 ## 16. Versioned content
 

@@ -359,6 +359,22 @@ Subpath: `chesschemy/modes`
 
 A `GameMode` (see `defineMode` in `chesschemy/core`) bundles the board, piece types, action types, turn policy, objectives and rule hooks. Most applications should call `createGame()`.
 
+## Content
+
+Subpath: `chesschemy/content`
+
+JSON modes, safe to load from untrusted sources. See [JSON Modes](json-modes.md).
+
+- `validateModeDefinition(input)`: check unknown input without throwing; returns
+  `{ valid: true, definition }` or `{ valid: false, issues }`.
+- `parseModeDefinition(text)`: parse and validate JSON text; throws a
+  `ValidationError` that lists every issue.
+- `createModeFromDefinition(definition)`: validate again and build a `GameMode`.
+- `formatModeIssues(issues)`, `modeVocabulary`, `modeLimits`,
+  `CURRENT_SCHEMA_VERSION`.
+- Types: `ModeDefinition`, `ModeIssue`, `ModeDefinitionResult`, and the spec types
+  for pieces, abilities, conditions, effects and objectives.
+
 ## Validation
 
 Subpath: `chesschemy/validation`

@@ -4,6 +4,7 @@ import * as chesschemy from '../../src/index.js';
 
 const domainExports = [
   'abilities',
+  'content',
   'core',
   'effects',
   'events',
@@ -57,6 +58,10 @@ describe('public exports', () => {
     expect(chesschemy).toHaveProperty('getEventPiece');
     expect(chesschemy).toHaveProperty('getEventSquare');
     expect(chesschemy).toHaveProperty('createStatus');
+    expect(chesschemy).toHaveProperty('validateModeDefinition');
+    expect(chesschemy).toHaveProperty('parseModeDefinition');
+    expect(chesschemy).toHaveProperty('createModeFromDefinition');
+    expect(chesschemy).toHaveProperty('modeVocabulary');
   });
 
   it('does not expose pre-1.0 names from the package root', () => {

@@ -18,6 +18,7 @@ export type * from './core/mode.js';
 export type * from './core/types.js';
 
 export * from './abilities/index.js';
+export * from './content/index.js';
 export * from './effects/index.js';
 export * from './events/index.js';
 export * from './movement/index.js';

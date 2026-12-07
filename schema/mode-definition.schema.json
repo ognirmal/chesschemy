@@ -1,0 +1,937 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Chesschemy mode definition",
+  "description": "Advisory structure for editors. The engine validator (validateModeDefinition) is the authority: it also checks references, such as piece types, resources and squares.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "id": {
+      "$ref": "#/$defs/id"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,8})(\\.(0|[1-9][0-9]{0,8})){2}$"
+    },
+    "displayName": {
+      "$ref": "#/$defs/text"
+    },
+    "board": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 26
+        },
+        "ranks": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 26
+        },
+        "blocked": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/square"
+          },
+          "minItems": 0,
+          "maxItems": 400
+        }
+      },
+      "required": ["files", "ranks"]
+    },
+    "players": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/owner"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "pieceTypes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/pieceType"
+      },
+      "minItems": 1,
+      "maxItems": 64
+    },
+    "setup": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pieces": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]*$",
+                "maxLength": 64
+              },
+              "type": {
+                "$ref": "#/$defs/id"
+              },
+              "owner": {
+                "$ref": "#/$defs/owner"
+              },
+              "at": {
+                "$ref": "#/$defs/square"
+              }
+            },
+            "required": ["type", "owner", "at"]
+          },
+          "minItems": 0,
+          "maxItems": 400
+        },
+        "activePlayer": {
+          "$ref": "#/$defs/owner"
+        },
+        "data": {
+          "$ref": "#/$defs/data"
+        }
+      },
+      "required": ["pieces"]
+    },
+    "turn": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "resources": {
+          "$ref": "#/$defs/counts"
+        },
+        "allowPass": {
+          "type": "boolean"
+        },
+        "actionCosts": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "move": {
+              "$ref": "#/$defs/costs"
+            },
+            "pass": {
+              "$ref": "#/$defs/costs"
+            }
+          }
+        },
+        "endsWhenEmpty": {
+          "$ref": "#/$defs/name"
+        }
+      }
+    },
+    "objectives": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/objective"
+      },
+      "minItems": 0,
+      "maxItems": 8
+    },
+    "chainDepthLimit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "id",
+    "version",
+    "displayName",
+    "board",
+    "pieceTypes",
+    "setup",
+    "objectives"
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,47}$"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_:-]{0,47}$"
+    },
+    "owner": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,47}$"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "square": {
+      "type": "string",
+      "pattern": "^[a-z]([1-9]|1[0-9]|2[0-6])$"
+    },
+    "offset": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": -25,
+        "maximum": 25
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "directions": {
+      "oneOf": [
+        {
+          "enum": ["orthogonal", "diagonal", "all"]
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/offset"
+          },
+          "minItems": 1,
+          "maxItems": 16
+        }
+      ]
+    },
+    "counts": {
+      "type": "object",
+      "maxProperties": 8,
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 99
+      }
+    },
+    "costs": {
+      "type": "object",
+      "maxProperties": 8,
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 99
+      }
+    },
+    "data": {
+      "type": "object",
+      "maxProperties": 32,
+      "description": "Free JSON data: at most 4 levels deep and 2048 characters."
+    },
+    "status": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/name"
+        },
+        "duration": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99
+        },
+        "data": {
+          "$ref": "#/$defs/data"
+        }
+      },
+      "required": ["id"]
+    },
+    "pieceType": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "displayName": {
+          "$ref": "#/$defs/text"
+        },
+        "royal": {
+          "type": "boolean"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/name"
+          },
+          "minItems": 0,
+          "maxItems": 8
+        },
+        "canMove": {
+          "type": "boolean"
+        },
+        "canCapture": {
+          "type": "boolean"
+        },
+        "movements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/movement"
+          },
+          "minItems": 0,
+          "maxItems": 8
+        },
+        "abilities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ability"
+          },
+          "minItems": 0,
+          "maxItems": 8
+        }
+      },
+      "required": ["id", "displayName"]
+    },
+    "movement": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "slider"
+            },
+            "directions": {
+              "$ref": "#/$defs/directions"
+            },
+            "maxSteps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 26
+            }
+          },
+          "required": ["type", "directions"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "stepper"
+            },
+            "directions": {
+              "$ref": "#/$defs/directions"
+            }
+          },
+          "required": ["type", "directions"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "leaper"
+            },
+            "pattern": {
+              "const": "knight"
+            }
+          },
+          "required": ["type", "pattern"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "leaper"
+            },
+            "offsets": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/offset"
+              },
+              "minItems": 1,
+              "maxItems": 32
+            }
+          },
+          "required": ["type", "offsets"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "pawn"
+            },
+            "promotesTo": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "minItems": 1,
+              "maxItems": 8
+            },
+            "doubleStepRanks": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 26
+              },
+              "minItems": 0,
+              "maxItems": 8
+            }
+          },
+          "required": ["type", "promotesTo"]
+        }
+      ]
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "required": {
+          "type": "boolean"
+        },
+        "range": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 26
+        },
+        "distance": {
+          "enum": ["chebyshev", "manhattan"]
+        },
+        "includeSelf": {
+          "type": "boolean"
+        },
+        "occupancy": {
+          "enum": ["any", "empty", "occupied", "enemy", "friendly"]
+        }
+      }
+    },
+    "ability": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "kind": {
+              "const": "active"
+            },
+            "displayName": {
+              "$ref": "#/$defs/text"
+            },
+            "cost": {
+              "$ref": "#/$defs/costs"
+            },
+            "consumesTurn": {
+              "type": "boolean"
+            },
+            "allowsSelfCheck": {
+              "type": "boolean"
+            },
+            "target": {
+              "$ref": "#/$defs/target"
+            },
+            "when": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/condition"
+              },
+              "minItems": 0,
+              "maxItems": 8
+            },
+            "effects": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/effect"
+              },
+              "minItems": 0,
+              "maxItems": 8
+            }
+          },
+          "required": ["id", "kind", "displayName", "effects"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "kind": {
+              "const": "triggered"
+            },
+            "displayName": {
+              "$ref": "#/$defs/text"
+            },
+            "on": {
+              "enum": [
+                "action:accepted",
+                "ability:used",
+                "piece:moved",
+                "piece:captured",
+                "piece:added",
+                "piece:removed",
+                "status:added",
+                "turn:ended"
+              ]
+            },
+            "targetFrom": {
+              "enum": [
+                "source",
+                "event-piece",
+                "event-capturer",
+                "event-from",
+                "event-to",
+                "event-at"
+              ]
+            },
+            "priority": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "allowsSelfCheck": {
+              "type": "boolean"
+            },
+            "target": {
+              "$ref": "#/$defs/target"
+            },
+            "when": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/condition"
+              },
+              "minItems": 0,
+              "maxItems": 8
+            },
+            "effects": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/effect"
+              },
+              "minItems": 0,
+              "maxItems": 8
+            }
+          },
+          "required": ["id", "kind", "displayName", "on", "effects"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "kind": {
+              "const": "passive"
+            },
+            "displayName": {
+              "$ref": "#/$defs/text"
+            },
+            "preventsCapture": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "of": {
+                  "enum": ["self", "allies"]
+                },
+                "within": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 26
+                },
+                "by": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "minItems": 1,
+                  "maxItems": 64
+                }
+              },
+              "required": ["of"]
+            }
+          },
+          "required": ["id", "kind", "displayName", "preventsCapture"]
+        }
+      ]
+    },
+    "condition": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "all"
+            },
+            "conditions": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/condition"
+              },
+              "minItems": 1,
+              "maxItems": 8
+            }
+          },
+          "required": ["type", "conditions"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "any"
+            },
+            "conditions": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/condition"
+              },
+              "minItems": 1,
+              "maxItems": 8
+            }
+          },
+          "required": ["type", "conditions"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "not"
+            },
+            "condition": {
+              "$ref": "#/$defs/condition"
+            }
+          },
+          "required": ["type", "condition"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "source-has-status"
+            },
+            "status": {
+              "$ref": "#/$defs/name"
+            }
+          },
+          "required": ["type", "status"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "has-resource"
+            },
+            "resource": {
+              "$ref": "#/$defs/name"
+            },
+            "atLeast": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 99
+            }
+          },
+          "required": ["type", "resource"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "turn"
+            },
+            "is": {
+              "enum": ["own", "enemy"]
+            }
+          },
+          "required": ["type", "is"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "event-piece"
+            },
+            "role": {
+              "enum": ["subject", "capturer"]
+            },
+            "owner": {
+              "enum": ["own", "enemy"]
+            },
+            "types": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "minItems": 1,
+              "maxItems": 64
+            },
+            "isSource": {
+              "type": "boolean"
+            }
+          },
+          "required": ["type", "role"]
+        }
+      ]
+    },
+    "effect": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "teleport-source-to-target"
+            }
+          },
+          "required": ["type"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "remove-source"
+            }
+          },
+          "required": ["type"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "remove-target-piece"
+            }
+          },
+          "required": ["type"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "update-source-state"
+            },
+            "patch": {
+              "$ref": "#/$defs/data"
+            }
+          },
+          "required": ["type", "patch"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "update-target-piece-state"
+            },
+            "patch": {
+              "$ref": "#/$defs/data"
+            }
+          },
+          "required": ["type", "patch"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "add-source-status"
+            },
+            "status": {
+              "$ref": "#/$defs/status"
+            }
+          },
+          "required": ["type", "status"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "add-target-status"
+            },
+            "status": {
+              "$ref": "#/$defs/status"
+            }
+          },
+          "required": ["type", "status"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "remove-source-status"
+            },
+            "status": {
+              "$ref": "#/$defs/name"
+            }
+          },
+          "required": ["type", "status"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "remove-target-status"
+            },
+            "status": {
+              "$ref": "#/$defs/name"
+            }
+          },
+          "required": ["type", "status"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "set-source-ability-cooldown"
+            },
+            "ability": {
+              "$ref": "#/$defs/id"
+            },
+            "duration": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 99
+            }
+          },
+          "required": ["type", "ability", "duration"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "open-reaction"
+            },
+            "actionKinds": {
+              "type": "array",
+              "items": {
+                "enum": ["move", "ability", "pass"]
+              },
+              "minItems": 1,
+              "maxItems": 3
+            },
+            "reason": {
+              "$ref": "#/$defs/text"
+            }
+          },
+          "required": ["type", "reason"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "change-resource"
+            },
+            "resource": {
+              "$ref": "#/$defs/name"
+            },
+            "amount": {
+              "type": "integer",
+              "minimum": -99,
+              "maximum": 99
+            }
+          },
+          "required": ["type", "resource", "amount"]
+        }
+      ]
+    },
+    "objective": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "checkmate"
+            }
+          },
+          "required": ["type"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "stalemate"
+            }
+          },
+          "required": ["type"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "royal-captured"
+            }
+          },
+          "required": ["type"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "eliminated"
+            }
+          },
+          "required": ["type"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "fifty-move-rule"
+            }
+          },
+          "required": ["type"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "threefold-repetition"
+            }
+          },
+          "required": ["type"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "reach-square"
+            },
+            "squares": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/square"
+              },
+              "minItems": 1,
+              "maxItems": 16
+            }
+          },
+          "required": ["type", "squares"]
+        }
+      ]
+    }
+  }
+}

@@ -2,6 +2,7 @@ import { defineConfig } from 'tsup';
 
 const domainEntries = [
   'abilities',
+  'content',
   'core',
   'effects',
   'events',

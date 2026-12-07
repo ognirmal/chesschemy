@@ -26,6 +26,14 @@ games. Store the authoritative state on the server, receive compact action
 inputs from clients, validate them with Chesschemy, and broadcast the resulting
 state or event summary.
 
+## JSON Modes
+
+Player-made modes should use the JSON format (`chesschemy/content`), never code.
+`parseModeDefinition` and `validateModeDefinition` accept only a closed vocabulary
+under fixed limits, and `createModeFromDefinition` builds a mode that holds no player
+code. Still apply your own limits to who may upload, how often, and how many modes
+an account may store. See [JSON Modes](json-modes.md).
+
 ## Custom Callback Safety
 
 Custom abilities, movement definitions, target validators, and effects are

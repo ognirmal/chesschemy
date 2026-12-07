@@ -23,6 +23,10 @@
 
 ### Added
 
+- JSON modes (`chesschemy/content`): `validateModeDefinition`, `parseModeDefinition`,
+  `createModeFromDefinition`, `modeVocabulary`, `modeLimits`, and
+  `schema/mode-definition.schema.json`. Definitions are plain data under fixed
+  limits; no player code runs. See `docs/json-modes.md`.
 - Creator kit building blocks: `slider` `maxSteps`, conditions (`allOf`, `anyOf`,
   `negate`, `hasSourceStatus`, `hasResource`, `isTurnOf`, `matchesEventPiece`),
   `createActiveAbility`, `createTriggeredAbility`, `createCapturePrevention`,

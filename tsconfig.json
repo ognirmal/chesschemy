@@ -19,6 +19,7 @@
     "paths": {
       "chesschemy": ["./src/index.ts"],
       "chesschemy/abilities": ["./src/abilities/index.ts"],
+      "chesschemy/content": ["./src/content/index.ts"],
       "chesschemy/core": ["./src/core/index.ts"],
       "chesschemy/effects": ["./src/effects/index.ts"],
       "chesschemy/events": ["./src/events/index.ts"],
