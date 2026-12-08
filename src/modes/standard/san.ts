@@ -2,7 +2,7 @@ import { isSameCoordinate } from '../../core/coordinates.js';
 import { ValidationError } from '../../core/errors.js';
 import { formatSquare } from '../../core/squares.js';
 import type { GameState, Move, Piece } from '../../core/types.js';
-import { findPieceAt } from '../../movement/occupancy.js';
+import { findPieceAt, findPieceById } from '../../movement/occupancy.js';
 import { applyMove } from '../../rules/apply-move.js';
 import { hasLegalAction } from '../../rules/actions.js';
 import { isInCheck } from '../../rules/attack-detection.js';
@@ -83,7 +83,7 @@ function formatSanBody(state: GameState, move: Move): string {
     return move.castleSide === 'kingSide' ? 'O-O' : 'O-O-O';
   }
 
-  const piece = state.pieces.find((candidate) => candidate.id === move.pieceId);
+  const piece = findPieceById(state.pieces, move.pieceId);
   if (piece === undefined) {
     throw new ValidationError(`Cannot format SAN for unknown piece: ${move.pieceId}`);
   }

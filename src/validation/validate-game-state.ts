@@ -1,5 +1,6 @@
 import { coordinateKey, isCoordinateInsideBoard, isPlayableSquare } from '../core/coordinates.js';
 import { ValidationError } from '../core/errors.js';
+import { isRandomState } from '../core/random.js';
 import type { GameState, Piece } from '../core/types.js';
 import type { AbilityDefinition } from '../abilities/ability-definition.js';
 import { isImmunePiece } from '../pieces/piece-type.js';
@@ -48,6 +49,11 @@ export function validateGameState(state: GameState): void {
   }
 
   validateJsonValue(state.data, 'Game data');
+
+  if (state.random !== undefined && !isRandomState(state.random)) {
+    throw new ValidationError('Game random state needs a 32-bit seed and a draw count.');
+  }
+
   state.mode.rules?.validateState?.(state);
 
   for (const piece of state.pieces) {

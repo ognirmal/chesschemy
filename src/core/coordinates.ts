@@ -19,8 +19,21 @@ export function isCoordinateInsideBoard(coordinate: Coordinate, board: BoardSpec
 export function isPlayableSquare(board: BoardSpec, coordinate: Coordinate): boolean {
   return (
     isCoordinateInsideBoard(coordinate, board) &&
-    board.blocked?.some((hole) => isSameCoordinate(hole, coordinate)) !== true
+    (board.blocked === undefined || !getHoles(board.blocked).has(coordinateKey(coordinate)))
   );
+}
+
+// Boards never change, so each hole list is indexed once.
+const holeIndexes = new WeakMap<readonly Coordinate[], ReadonlySet<string>>();
+
+function getHoles(blocked: readonly Coordinate[]): ReadonlySet<string> {
+  let holes = holeIndexes.get(blocked);
+  if (holes === undefined) {
+    holes = new Set(blocked.map(coordinateKey));
+    holeIndexes.set(blocked, holes);
+  }
+
+  return holes;
 }
 
 export function isSameCoordinate(left: Coordinate, right: Coordinate): boolean {

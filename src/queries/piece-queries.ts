@@ -1,8 +1,9 @@
-import { isCoordinateInsideBoard, isSameCoordinate } from '../core/coordinates.js';
+import { isCoordinateInsideBoard } from '../core/coordinates.js';
 import { formatSquare, toCoordinate } from '../core/squares.js';
 import type { Coordinate, GameState, Piece, PlayerId, Move } from '../core/types.js';
 import type { SquareInput } from '../core/squares.js';
 import { generateLegalMoves } from '../rules/legal-move-generation.js';
+import { findPieceAt, findPieceById, getOwnedPieces } from '../movement/occupancy.js';
 
 export interface PieceQueryOptions {
   readonly playerId?: PlayerId;
@@ -19,15 +20,15 @@ export function getPieceAt(state: GameState, square: SquareInput): Piece | undef
     return undefined;
   }
 
-  return state.pieces.find((piece) => isSameCoordinate(piece.position, coordinate));
+  return findPieceAt(state.pieces, coordinate);
 }
 
 export function getPieceById(state: GameState, pieceId: string): Piece | undefined {
-  return state.pieces.find((piece) => piece.id === pieceId);
+  return findPieceById(state.pieces, pieceId);
 }
 
 export function getPiecesForPlayer(state: GameState, playerId: PlayerId): readonly Piece[] {
-  return state.pieces.filter((piece) => piece.owner === playerId);
+  return [...getOwnedPieces(state.pieces, playerId)];
 }
 
 export function getActivePlayerPieces(state: GameState): readonly Piece[] {

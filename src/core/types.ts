@@ -1,4 +1,5 @@
 import type { GameMode } from './mode.js';
+import type { RandomState } from './random.js';
 
 export type PlayerId = string;
 
@@ -52,6 +53,8 @@ export interface GameState {
   /** How often each position has occurred, used for repetition rules. */
   readonly positions: Readonly<Record<string, number>>;
   readonly result: GameResult;
+  /** The random sequence of a seeded game. Absent when the game has no seed. */
+  readonly random?: RandomState;
 }
 
 export type GameResult =

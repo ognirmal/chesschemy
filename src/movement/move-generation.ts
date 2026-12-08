@@ -5,7 +5,7 @@ import { getPieceType, isRoyalPiece } from '../pieces/piece-type.js';
 import type { PieceType } from '../pieces/piece-type.js';
 import { hasPieceStatus } from '../statuses/status-effect.js';
 import type { MoveCandidate, PieceBehaviorContext } from './movement-pattern.js';
-import { findPieceAt } from './occupancy.js';
+import { findPieceAt, getOwnedPieces } from './occupancy.js';
 
 export interface MoveGenerationOptions {
   readonly playerId?: PlayerId;
@@ -18,9 +18,9 @@ export function generatePseudoLegalMoves(
 ): readonly Move[] {
   const playerId = options.playerId ?? state.turn.activePlayer;
 
-  return state.pieces
-    .filter((piece) => piece.owner === playerId)
-    .flatMap((piece) => generatePseudoLegalMovesForPiece(state, piece));
+  return getOwnedPieces(state.pieces, playerId).flatMap((piece) =>
+    generatePseudoLegalMovesForPiece(state, piece),
+  );
 }
 
 export function generatePseudoLegalMovesForPiece(state: GameState, piece: Piece): readonly Move[] {

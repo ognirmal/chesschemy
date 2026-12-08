@@ -1,6 +1,7 @@
 import type { AbilityContext } from '../abilities/ability-definition.js';
 import type { Coordinate, Piece } from '../core/types.js';
 import type { GameEvent } from './game-event.js';
+import { findPieceById } from '../movement/occupancy.js';
 
 /** Which piece of an event a rule talks about. */
 export type EventPieceRole = 'subject' | 'capturer';
@@ -43,7 +44,7 @@ export function getEventSquare(
   const { event, state, source } = context;
 
   if (square === 'source') {
-    return state.pieces.find((piece) => piece.id === source.id)?.position ?? source.position;
+    return findPieceById(state.pieces, source.id)?.position ?? source.position;
   }
 
   if (event === undefined) {
@@ -56,7 +57,7 @@ export function getEventSquare(
       const piece = getEventPiece(event, square === 'event-piece' ? 'subject' : 'capturer');
       return piece === undefined
         ? undefined
-        : (state.pieces.find((candidate) => candidate.id === piece.id)?.position ?? piece.position);
+        : (findPieceById(state.pieces, piece.id)?.position ?? piece.position);
     }
     case 'event-from':
       return event.kind === 'piece:moved' ? event.from : undefined;

@@ -3,7 +3,7 @@ import { ValidationError } from '../core/errors.js';
 import { toCoordinate } from '../core/squares.js';
 import type { SquareInput } from '../core/squares.js';
 import type { CastlingSide, Coordinate, GameState, Move } from '../core/types.js';
-import { findPieceAt } from '../movement/occupancy.js';
+import { findPieceAt, findPieceById } from '../movement/occupancy.js';
 import { applyAction, checkActionWindow } from './apply-action.js';
 import { toMoveAction } from './apply-move.js';
 import { generateLegalMoves } from './legal-move-generation.js';
@@ -131,7 +131,7 @@ function validatePieceMove(state: GameState, input: MoveInput): MoveValidationRe
 
   const playerId = state.turn.awaiting?.player ?? state.turn.activePlayer;
 
-  const piece = state.pieces.find((candidate) => candidate.id === input.pieceId);
+  const piece = findPieceById(state.pieces, input.pieceId);
   if (piece === undefined) {
     return {
       valid: false,

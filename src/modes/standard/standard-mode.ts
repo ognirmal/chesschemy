@@ -88,7 +88,7 @@ export function createStandardMode(options: StandardModeOptions = {}): GameMode 
     ],
     objectives,
     rules: { ...standardRules, ...options.rules },
-    setup: options.setup ?? createStandardSetup,
+    setup: options.setup ?? (() => createStandardSetup()),
   });
 }
 

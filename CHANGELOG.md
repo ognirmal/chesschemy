@@ -28,6 +28,26 @@
 
 ### Added
 
+- Seeded randomness: `createGame({ seed })`, `drawGameRandomInteger`,
+  `createRandomState`, `drawRandomInteger`, `shuffleRandomly` and
+  `createRandomGenerator`. The sequence is stored in `GameState.random`, so saves
+  and replays repeat it. `GameMode.setup` now receives `{ random }` for random
+  starting positions.
+- Indexed lookups by square, piece id and owner, and for blocked squares.
+- Benchmarks with time budgets (`npm run bench`), run in CI.
+- PGN for standard chess: `formatPgn(timeline, { tags })` writes the moves played so
+  far with the seven tag roster, `Result`, and `SetUp`/`FEN` for games that began
+  from another position, wrapped at 80 columns. `parsePgn(text)` reads every game in
+  a text (comments, variations, `$n` glyphs and `!?` marks are skipped), and
+  `createTimelineFromPgn(pgn)` plays one game into a `GameTimeline`. `formatPgnResult`
+  maps a `GameResult` to `1-0`, `0-1`, `1/2-1/2` or `*`. See `docs/public-api.md`.
+- Replay and undo (`chesschemy/replay`): `replayActions` and `replayStates` apply an
+  action list to a start state and name the action that fails. `GameTimeline` is an
+  immutable game you can step through with `recordAction`, `undoAction`,
+  `redoAction` and `jumpToAction`; recording after an undo starts a new line.
+  `createGameRecord` and `loadGameRecord` store the starting position (with mode id,
+  version and fingerprint) plus every action as JSON, so games that began from a FEN
+  or a custom setup replay too. See `docs/public-api.md`.
 - Versioned content: `ModeLibrary` (`chesschemy/modes`) keeps every published
   version of a mode and rejects registering the same id and version twice;
   `getModeFingerprint` (`chesschemy/content`) hashes a definition with stable key

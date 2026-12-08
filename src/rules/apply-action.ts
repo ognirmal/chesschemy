@@ -9,6 +9,7 @@ import { toMoveAction } from './apply-move.js';
 import { evaluateObjectives } from './objectives.js';
 import { getPositionKey } from './position-key.js';
 import { endTurn } from './turn-flow.js';
+import { findPieceById } from '../movement/occupancy.js';
 
 /** Why this kind of action cannot be taken now, or undefined when it can be tried. */
 export function checkActionWindow(state: GameState, action: Action): string | undefined {
@@ -118,7 +119,7 @@ function decide(
     return 'end';
   }
 
-  const source = before.pieces.find((piece) => piece.id === action.pieceId);
+  const source = findPieceById(before.pieces, action.pieceId);
   const ability =
     source === undefined
       ? undefined

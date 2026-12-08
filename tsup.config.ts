@@ -10,6 +10,7 @@ const domainEntries = [
   'pieces',
   'modes',
   'queries',
+  'replay',
   'rules',
   'serialization',
   'statuses',

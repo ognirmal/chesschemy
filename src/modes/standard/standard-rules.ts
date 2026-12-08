@@ -1,6 +1,6 @@
 import { ValidationError } from '../../core/errors.js';
 import type { GameState, Move, Piece } from '../../core/types.js';
-import { findPieceAt } from '../../movement/occupancy.js';
+import { findPieceAt, findPieceById } from '../../movement/occupancy.js';
 import { standardPromotionTypeIds } from '../../pieces/standard-piece-types.js';
 import { generateLegalMoves } from '../../rules/legal-move-generation.js';
 import { getDefaultPositionKey } from '../../rules/position-key.js';
@@ -16,7 +16,7 @@ export function validatePromotion(
     return;
   }
 
-  const mover = state.pieces.find((piece) => piece.id === move.pieceId);
+  const mover = findPieceById(state.pieces, move.pieceId);
   if (mover?.typeId !== 'pawn') {
     throw new ValidationError('Only pawns can promote.');
   }
@@ -36,7 +36,7 @@ export function updateStandardData(
   move: Move,
   captured: Piece | undefined,
 ): GameState['data'] {
-  const mover = state.pieces.find((piece) => piece.id === move.pieceId);
+  const mover = findPieceById(state.pieces, move.pieceId);
   if (mover === undefined) {
     return state.data;
   }

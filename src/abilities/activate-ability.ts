@@ -6,6 +6,7 @@ import { isInCheck } from '../rules/attack-detection.js';
 import { hasAbilityCooldown, hasPieceStatus } from '../statuses/status-effect.js';
 import type { AbilityDefinition } from './ability-definition.js';
 import { checkTarget } from './target-rules.js';
+import { findPieceById } from '../movement/occupancy.js';
 
 export interface AbilityInput {
   readonly pieceId: string;
@@ -44,7 +45,7 @@ export function validateAbilityFor(
 ): AbilityValidationResult {
   const fail = (reason: string): AbilityValidationResult => ({ valid: false, reason });
 
-  const source = state.pieces.find((piece) => piece.id === input.pieceId);
+  const source = findPieceById(state.pieces, input.pieceId);
   if (source === undefined) {
     return fail(`Unknown piece: ${input.pieceId}`);
   }

@@ -3,6 +3,10 @@ import type { Coordinate, GameState, PlayerId } from '../core/types.js';
 import { doesPieceAttackSquare } from '../movement/move-generation.js';
 import { isRoyalPiece } from '../pieces/piece-type.js';
 
+// These scan the piece list on purpose. Legal move generation asks once about each
+// candidate position and throws it away, so building an owner index costs more
+// than it saves.
+
 /** Whether any royal piece of the player is attacked. Without royals: never. */
 export function isInCheck(state: GameState, playerId: PlayerId = state.turn.activePlayer): boolean {
   const opponent = getOpponent(state, playerId);

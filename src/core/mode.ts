@@ -1,5 +1,6 @@
 import type { GameEvent } from '../events/game-event.js';
 import type { PieceType } from '../pieces/piece-type.js';
+import type { RandomGenerator } from './random.js';
 import type { Action, BoardSpec, GameResult, GameState, Move, Piece, PlayerId } from './types.js';
 
 export interface ActionContext {
@@ -67,6 +68,11 @@ export interface GameSetup {
   readonly data?: Readonly<Record<string, unknown>>;
 }
 
+export interface SetupContext {
+  /** Draws from the game's seed, for random starting positions. */
+  readonly random: RandomGenerator;
+}
+
 export interface GameMode {
   readonly id: string;
   readonly version: string;
@@ -86,7 +92,7 @@ export interface GameMode {
   readonly rules?: ModeRules;
   /** Longest allowed chain of triggers. Default 16, never above 64. */
   readonly chainDepthLimit?: number;
-  setup(): GameSetup;
+  setup(context: SetupContext): GameSetup;
 }
 
 export function defineMode(mode: GameMode): GameMode {

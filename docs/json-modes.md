@@ -153,11 +153,12 @@ engine is deterministic, so applying the history again from a new game of the sa
 mode reproduces the saved state:
 
 ```ts
-const replayed = restored.history.reduce(
-  (state, action) => applyAction(state, action),
-  createGame({ mode: restored.mode }),
-);
+const replayed = replayActions(createGame({ mode: restored.mode }), restored.history);
 ```
+
+`replayActions` comes from `chesschemy/replay`. For games that did not start from
+the mode's default setup, use `createGameRecord` and `loadGameRecord` instead
+(see `docs/public-api.md`).
 
 ## What The Validator Checks
 

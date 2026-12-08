@@ -7,6 +7,7 @@ import { isInCheck } from '../rules/attack-detection.js';
 import { hasAbilityCooldown } from '../statuses/status-effect.js';
 import { getChangeEvents } from './change-events.js';
 import type { GameEvent } from './game-event.js';
+import { findPieceById } from '../movement/occupancy.js';
 
 export const DEFAULT_CHAIN_DEPTH_LIMIT = 16;
 export const MAX_CHAIN_DEPTH_LIMIT = 64;
@@ -41,7 +42,7 @@ export function resolveTriggeredAbilities(
   for (const { event, chain } of queue) {
     for (const trigger of collectTriggers(current, event)) {
       const source =
-        current.pieces.find((piece) => piece.id === trigger.source.id) ??
+        findPieceById(current.pieces, trigger.source.id) ??
         (isSubject(event, trigger.source) ? trigger.source : undefined);
 
       if (source === undefined || !shouldResolve(current, source, trigger.ability, event)) {
@@ -67,7 +68,7 @@ export function resolveTriggeredAbilities(
 function collectTriggers(state: GameState, event: GameEvent): readonly Trigger[] {
   const leaving = getLeavingPiece(event);
   const candidates =
-    leaving !== undefined && !state.pieces.some((piece) => piece.id === leaving.id)
+    leaving !== undefined && findPieceById(state.pieces, leaving.id) === undefined
       ? [...state.pieces, leaving]
       : state.pieces;
 

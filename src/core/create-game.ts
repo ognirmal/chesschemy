@@ -2,6 +2,7 @@ import { createStandardMode, standardMode } from '../modes/standard/standard-mod
 import type { PieceType } from '../pieces/piece-type.js';
 import { validateGameState } from '../validation/validate-game-state.js';
 import type { GameMode, GameSetup } from './mode.js';
+import { createRandomState } from './random.js';
 import { buildState, startState } from './state.js';
 import type { BoardSpec, CastlingRights, Coordinate, GameState, Piece, PlayerId } from './types.js';
 
@@ -10,6 +11,11 @@ export interface CreateGameOptions {
   readonly mode?: GameMode;
   /** Replaces the mode's own starting setup. */
   readonly setup?: GameSetup;
+  /**
+   * Seeds the game's randomness. Required by modes that use chance. Use a new,
+   * unpredictable seed for every game and keep it away from players.
+   */
+  readonly seed?: number | string;
   /** Resumes an existing state instead of starting a new game. */
   readonly initialState?: GameState;
 }
@@ -21,7 +27,8 @@ export function createGame(options: CreateGameOptions = {}): GameState {
   }
 
   const mode = options.mode ?? standardMode;
-  return startState(buildState(mode, options.setup ?? mode.setup()));
+  const random = options.seed === undefined ? undefined : createRandomState(options.seed);
+  return startState(buildState(mode, options.setup, random));
 }
 
 export interface CreateCustomGameOptions {

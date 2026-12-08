@@ -18,6 +18,7 @@ import type {
 import { getChangeEvents } from '../events/change-events.js';
 import { performMove } from './apply-move.js';
 import { generateLegalMoves } from './legal-move-generation.js';
+import { findPieceById } from '../movement/occupancy.js';
 
 export const moveActionType: ActionType = {
   kind: 'move',
@@ -43,7 +44,7 @@ export const abilityActionType: ActionType = {
     validateAbilityFor(state, action as AbilityAction, playerId),
   apply: (state, action, { playerId }) => {
     const validation = validateAbilityFor(state, action as AbilityAction, playerId);
-    const source = state.pieces.find((piece) => piece.id === action.pieceId);
+    const source = findPieceById(state.pieces, action.pieceId);
     if (!validation.valid || source === undefined) {
       throw new ValidationError(validation.valid ? 'Unknown piece.' : validation.reason);
     }
@@ -95,7 +96,7 @@ export function getActionCost(state: GameState, action: Action): Readonly<Record
   }
 
   if (action.kind === 'ability') {
-    const source = state.pieces.find((piece) => piece.id === action.pieceId);
+    const source = findPieceById(state.pieces, action.pieceId);
     const ability =
       source === undefined
         ? undefined

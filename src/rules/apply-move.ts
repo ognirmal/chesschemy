@@ -3,13 +3,13 @@ import type { Resolution } from '../core/mode.js';
 import type { GameState, Move, MoveAction, Piece } from '../core/types.js';
 import { getChangeEvents } from '../events/change-events.js';
 import type { GameEvent } from '../events/game-event.js';
-import { findPieceAt } from '../movement/occupancy.js';
+import { findPieceAt, findPieceById } from '../movement/occupancy.js';
 import { isRoyalPiece } from '../pieces/piece-type.js';
 import { endTurn } from './turn-flow.js';
 
 /** Moves the pieces and updates mode data, without ending the turn. */
 export function performMove(state: GameState, move: Move): Resolution {
-  const mover = state.pieces.find((piece) => piece.id === move.pieceId);
+  const mover = findPieceById(state.pieces, move.pieceId);
   if (mover === undefined) {
     throw new ValidationError(`Cannot move unknown piece: ${move.pieceId}`);
   }

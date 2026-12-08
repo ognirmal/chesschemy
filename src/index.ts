@@ -13,7 +13,13 @@ export {
   defineMode,
   getOpponent,
   isPlayableSquare,
+  createRandomState,
+  createRandomGenerator,
+  drawRandomInteger,
+  drawGameRandomInteger,
+  shuffleRandomly,
 } from './core/index.js';
+export type { RandomDraw, RandomGenerator, RandomState } from './core/index.js';
 export type * from './core/mode.js';
 export type * from './core/types.js';
 
@@ -23,6 +29,7 @@ export * from './effects/index.js';
 export * from './events/index.js';
 export * from './movement/index.js';
 export * from './pieces/index.js';
+export * from './replay/index.js';
 export {
   createStandardMode,
   createStandardSetup,
@@ -49,14 +56,21 @@ export {
 } from './queries/index.js';
 
 export {
+  createTimelineFromPgn,
   formatFen,
+  formatPgn,
+  formatPgnResult,
   parseFen,
+  parsePgn,
   deserializeGame,
   serializeGame,
   SERIALIZATION_VERSION,
   STARTING_FEN,
 } from './serialization/index.js';
 export type {
+  FormatPgnOptions,
+  PgnGame,
+  PgnResult,
   DeserializeGameOptions,
   SerializableGame,
   SerializedGame,

@@ -45,6 +45,7 @@
     }
   },
   "scripts": {
+    "bench": "node benchmarks/run.mjs",
     "build": "tsup",
     "clean": "rimraf dist coverage",
     "format": "prettier --write .",

@@ -3,6 +3,7 @@ import { getEventPiece } from '../events/event-targets.js';
 import type { EventPieceRole } from '../events/event-targets.js';
 import { hasPieceStatus } from '../statuses/status-effect.js';
 import type { AbilityContext } from './ability-definition.js';
+import { findPieceById } from '../movement/occupancy.js';
 
 /** A pure yes-or-no question about the state an ability is used in. */
 export type Condition = (context: AbilityContext) => boolean;
@@ -24,7 +25,7 @@ export function negate(condition: Condition): Condition {
 /** The source piece carries the status. */
 export function hasSourceStatus(statusId: string): Condition {
   return ({ source, state }) =>
-    hasPieceStatus(state.pieces.find((piece) => piece.id === source.id) ?? source, statusId);
+    hasPieceStatus(findPieceById(state.pieces, source.id) ?? source, statusId);
 }
 
 /** The current turn has at least `atLeast` of the resource (default 1). */
