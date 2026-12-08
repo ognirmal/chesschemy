@@ -93,7 +93,12 @@ describe('validateModeDefinition', () => {
   });
 
   const rejections: readonly (readonly [string, (root: Mutable) => void, string, string])[] = [
-    ['wrong schema version', (r) => (r.schemaVersion = 2), 'schemaVersion', 'Must be 1'],
+    [
+      'wrong schema version',
+      (r) => (r.schemaVersion = 2),
+      'schemaVersion',
+      'newer than this engine',
+    ],
     ['bad mode id', (r) => (r.id = 'Spell Duel'), 'id', 'lowercase'],
     [
       'reserved status name',

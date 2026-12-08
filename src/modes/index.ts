@@ -11,3 +11,4 @@ export {
   standardRules,
 } from './standard/standard-mode.js';
 export type { DrawRule, StandardModeOptions } from './standard/standard-mode.js';
+export { ModeLibrary } from './mode-library.js';

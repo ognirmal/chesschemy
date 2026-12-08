@@ -559,18 +559,25 @@ Two version numbers, two jobs:
 
 - `schemaVersion` (integer) is the **format** of the JSON. When the format changes,
   the engine ships a migration `n -> n+1`. `migrateModeDefinition(input)` applies
-  the chain in memory and returns the current format. A newer-than-known or
-  unknown `schemaVersion` is a clear error. Version 1 is the first format, so the
-  first migration arrives with the first format change; the machinery and its
-  tests exist now.
+  the chain in memory, never changes its input, and returns the current format.
+  A `schemaVersion` that is newer than the engine knows, malformed (not a positive
+  whole number) or missing a migration step throws a `ValidationError`;
+  `validateModeDefinition` runs the migration first and reports that error as an
+  issue at `schemaVersion`. Input without a `schemaVersion` passes through, and the
+  validator reports the missing field. `modeMigrations` is empty because format 1
+  is the first, so the first migration arrives with the first format change; the
+  machinery and its tests exist now (tests pass their own migrations through the
+  `currentVersion` and `migrations` options).
 - `version` (semver) is the **content** of one mode. A `(id, version)` pair is
   **immutable once published**: fix a rule by publishing a new version. The engine
   never edits or upgrades the rules of a running or saved game.
 
 **Fingerprint.** `getModeFingerprint(definition)` hashes the migrated definition
-with stable key order (FNV-1a, 64 bit, hex). It is an integrity check, not a
-security feature. `createModeFromDefinition` stores it on the mode
-(`GameMode.fingerprint`). Code modes have none.
+with stable key order (FNV-1a, 64 bit, 16 hex characters). A definition in an
+older format therefore hashes like its migrated form. It throws a `ValidationError`
+for an invalid definition. It is an integrity check, not a security feature.
+`createModeFromDefinition` stores it on the mode (`GameMode.fingerprint`). Code
+modes have none.
 
 **Saves.** `SerializedGame.mode` becomes `{ id, version, fingerprint? }`. The
 serialization version stays 3: older saves without a fingerprint still load, and
@@ -583,19 +590,23 @@ definition can never replay a game wrongly.
 ```ts
 const library = new ModeLibrary([standardMode, spellduelV1, spellduelV2]);
 library.get('spellduel', '1.0.0'); // exact version, or undefined
-library.getLatest('spellduel'); // highest semver
-library.listVersions('spellduel');
+library.getLatest('spellduel'); // highest version
+library.listVersions('spellduel'); // lowest first
 ```
 
-Registering the same `(id, version)` twice is an error. Old versions stay
+Versions are ordered by comparing their numeric parts, so `1.10.0` is after
+`1.9.0`; pre-release tags are not ranked. Unknown ids and versions give `undefined`
+or an empty list. Registering the same `(id, version)` twice is an error. Old versions stay
 registered as long as saved games need them. `deserializeGame(save, { library })`
 replaces the 0.x `modes` option; standard chess is always known.
 
 **Replays.** A save keeps its action `history`. Because the mode version is exact
 and the engine is deterministic, creating a game from the saved mode and applying
-the history again reproduces the saved state. Phase 3 pins this with a test that
-loads a save after a newer version exists. The replay and undo API itself is
-Phase 4.
+the history again reproduces the saved state. Phase 3 pins this in
+`test/serialization/versioned-replay.test.ts`: it plays spellduel 1.0.0, registers
+1.0.0 and 2.0.0, loads the save as 1.0.0, replays the history to the same state and
+checks that different content under the same id and version fails to load. The
+replay and undo API itself is Phase 4.
 
 ## 17. Delivery in small steps
 
@@ -607,7 +618,8 @@ Each step leaves typecheck, lint, format, tests, perft and build green.
 2. **JSON definition** (checkpoint 2). Types, limits, validator, compiler,
    schema file, `chesschemy/content` subpath. Security tests with hostile input.
 3. **Versions** (checkpoint 3). `ModeLibrary`, fingerprint, migrations, save
-   check, replay test, `modes` option replaced by `library`.
+   check, replay test, `modes` option replaced by `library`. Docs, README and
+   changelog describe the breaking change.
 
 ## 18. Decisions that need your approval
 
@@ -623,3 +635,5 @@ Each step leaves typecheck, lint, format, tests, perft and build green.
 7. **`deserializeGame` option `modes` is replaced by `library`** (breaking, allowed
    by the plan).
 8. **Limits** in section 15.3 are starting values. They are constants in one file.
+9. **A fingerprint is checked only when the save has one.** Code modes have none and
+   older saves without one still load, so the serialization version stays 3.

@@ -2,6 +2,7 @@ import type { PieceType } from '../../src/index.js';
 import { chessState } from '../support/chess-state.js';
 import type { Coordinate, GameState, Piece, PlayerId } from '../../src/index.js';
 import { createGame } from '../../src/core/index.js';
+import { ModeLibrary } from '../../src/modes/index.js';
 import { definePiece } from '../../src/pieces/index.js';
 import { generateLegalMoves } from '../../src/rules/index.js';
 import { stepper } from '../../src/movement/index.js';
@@ -31,7 +32,9 @@ describe('game state serialization', () => {
       piece('black-king', 'king', 'black', { file: 8, rank: 8 }),
     ]);
 
-    expect(deserializeGame(serializeGame(state), { modes: [state.mode] })).toEqual(state);
+    expect(
+      deserializeGame(serializeGame(state), { library: new ModeLibrary([state.mode]) }),
+    ).toEqual(state);
   });
 
   it('rejects malformed statuses', () => {
@@ -94,7 +97,7 @@ describe('game state serialization', () => {
     expect(() => deserializeGame(serialized)).toThrow('Unknown game mode: test-chess@1.0.0.');
 
     const restored = deserializeGame(JSON.parse(JSON.stringify(serialized)) as typeof serialized, {
-      modes: [state.mode],
+      library: new ModeLibrary([state.mode]),
     });
 
     expect(restored).toEqual(state);

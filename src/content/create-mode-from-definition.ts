@@ -61,6 +61,7 @@ import type {
   PieceTypeSpec,
   StatusSpec,
 } from './mode-definition.js';
+import { hashDefinition } from './fingerprint.js';
 import { formatModeIssues, validateModeDefinition } from './validate-mode-definition.js';
 
 /**
@@ -80,6 +81,7 @@ export function createModeFromDefinition(definition: ModeDefinition): GameMode {
   return defineMode({
     id: spec.id,
     version: spec.version,
+    fingerprint: hashDefinition(spec),
     displayName: spec.displayName,
     board: {
       files: spec.board.files,

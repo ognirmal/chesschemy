@@ -88,7 +88,20 @@ such as `{ file: 5, rank: 4 }`.
 | `state.status`, `GameStatus`       | `state.result`, `GameResult`       |
 | `PieceStatus`                      | `StatusEffect`                     |
 
-Saved games use serialization version 2. Version 1 saves cannot be loaded.
+Saved games use serialization version 3. Saves from older versions cannot be loaded.
+
+Breaking: `deserializeGame(save, { modes })` is replaced by `deserializeGame(save, { library })`.
+The library is a `ModeLibrary` from `chesschemy/modes` that holds every mode version your saved
+games need. Standard chess is always known. A save from a JSON mode also records the fingerprint of
+the content it was played with, and loading fails if the registered mode differs. See
+[JSON Modes](docs/json-modes.md#versions-and-saved-games).
+
+```ts
+import { ModeLibrary } from 'chesschemy/modes';
+
+const library = new ModeLibrary([spellduelV1, spellduelV2]);
+const restored = deserializeGame(JSON.parse(text), { library });
+```
 
 ## What It Supports
 

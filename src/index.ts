@@ -27,6 +27,7 @@ export {
   createStandardMode,
   createStandardSetup,
   getStandardData,
+  ModeLibrary,
   standardMode,
 } from './modes/index.js';
 export type { DrawRule, StandardData, StandardModeOptions } from './modes/index.js';

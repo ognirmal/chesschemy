@@ -70,6 +70,11 @@ export interface GameSetup {
 export interface GameMode {
   readonly id: string;
   readonly version: string;
+  /**
+   * A hash of the content this mode was built from. Saves record it, so a mode whose
+   * content changed without a new version is detected. Modes written in code have none.
+   */
+  readonly fingerprint?: string;
   readonly displayName: string;
   readonly board: BoardSpec;
   /** The first player moves first and, by convention, advances up the board. */

@@ -105,6 +105,60 @@ Piece ids in `setup` are optional and default to `<owner>-<type>-<n>`.
 The schema is advisory: `validateModeDefinition` is the authority, because it also
 checks references, such as that a cost names a declared resource.
 
+## Versions And Saved Games
+
+Two version numbers do two jobs.
+
+- `schemaVersion` is the **format** of the JSON. When the format changes, the engine
+  ships a migration from each format to the next, and `validateModeDefinition` runs
+  them first, so a valid result always has the current format. `migrateModeDefinition`
+  does the same by itself and never changes its input. A format newer than the
+  engine, a malformed `schemaVersion` or a missing migration step is reported as an
+  issue at `schemaVersion`. Format 1 is the only format so far.
+- `version` (semver) is the **content** of one mode. An `id` and `version` pair is
+  immutable once published: fix a rule by publishing a new version. The engine never
+  changes the rules of a saved game.
+
+**Fingerprints.** `getModeFingerprint(definition)` hashes the migrated definition with
+stable key order and returns 16 hex characters. Reordering keys does not change it,
+any change of content does, and a definition in an older format has the same
+fingerprint as its migrated form. It detects changes; it is not a security feature.
+`createModeFromDefinition` stores it as `mode.fingerprint`, and `serializeGame` saves it.
+
+**Mode library.** A `ModeLibrary` from `chesschemy/modes` keeps every version you have
+published. Registering an id and version twice throws, so a published version cannot be
+swapped by accident.
+
+```ts
+import { createModeFromDefinition } from 'chesschemy/content';
+import { ModeLibrary } from 'chesschemy/modes';
+import { deserializeGame, serializeGame } from 'chesschemy/serialization';
+
+const library = new ModeLibrary([spellduelV1, spellduelV2]);
+library.get('spellduel', '1.0.0'); // exact version, or undefined
+library.getLatest('spellduel'); // highest version
+library.listVersions('spellduel'); // ['1.0.0', '2.0.0']
+
+const restored = deserializeGame(JSON.parse(saved), { library });
+```
+
+A save names the exact `id` and `version` it was played with, so it loads under that
+version even when newer ones exist. If the registered content differs from the saved
+fingerprint, `deserializeGame` throws an error that names the mode and both
+fingerprints instead of replaying the game with different rules. Keep old versions
+registered as long as saved games need them.
+
+**Replays.** A save keeps its action `history`. The mode version is exact and the
+engine is deterministic, so applying the history again from a new game of the same
+mode reproduces the saved state:
+
+```ts
+const replayed = restored.history.reduce(
+  (state, action) => applyAction(state, action),
+  createGame({ mode: restored.mode }),
+);
+```
+
 ## What The Validator Checks
 
 - Unknown keys, unknown `type` values and wrong types are issues. Nothing is

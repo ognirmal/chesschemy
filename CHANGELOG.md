@@ -20,9 +20,22 @@
   advance only through `applyAction`. Saves store the mode id and version.
 - Breaking: `GameState.standard` is now `GameState.data`; `turn.fullMove` is
   `turn.number`.
+- Breaking: `deserializeGame(save, { modes })` is replaced by
+  `deserializeGame(save, { library })`, where `library` is a `ModeLibrary`. Standard
+  chess is always known. Loading a save fails with a clear error when the saved
+  mode id and version are not in the library, or when the fingerprint of the
+  registered mode differs from the one the game was played with.
 
 ### Added
 
+- Versioned content: `ModeLibrary` (`chesschemy/modes`) keeps every published
+  version of a mode and rejects registering the same id and version twice;
+  `getModeFingerprint` (`chesschemy/content`) hashes a definition with stable key
+  order; JSON modes carry it as `GameMode.fingerprint`; saves record it and
+  `deserializeGame` checks it. `migrateModeDefinition` and `modeMigrations`
+  upgrade definitions written in an older `schemaVersion` before validation (there
+  is only format 1 so far). `SerializedGame.mode` is `{ id, version, fingerprint? }`;
+  saves without a fingerprint still load. See `docs/json-modes.md`.
 - JSON modes (`chesschemy/content`): `validateModeDefinition`, `parseModeDefinition`,
   `createModeFromDefinition`, `modeVocabulary`, `modeLimits`, and
   `schema/mode-definition.schema.json`. Definitions are plain data under fixed

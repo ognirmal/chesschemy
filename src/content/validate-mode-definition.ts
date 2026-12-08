@@ -1,5 +1,6 @@
 import { ValidationError } from '../core/errors.js';
 import { CURRENT_SCHEMA_VERSION, modeLimits } from './limits.js';
+import { migrateModeDefinition } from './migrate-mode-definition.js';
 import type { ModeDefinition, ModeDefinitionResult, ModeIssue } from './mode-definition.js';
 import { readAbility } from './validate-abilities.js';
 import type { AbilityScope } from './validate-abilities.js';
@@ -47,10 +48,12 @@ const directionSets = ['orthogonal', 'diagonal', 'all'] as const;
 /**
  * Checks untrusted input against the mode definition format. Never throws:
  * it reports every problem it finds, each with the path where it was found.
+ * A definition in an older format is migrated first, so a valid result always
+ * has the current format.
  */
 export function validateModeDefinition(input: unknown): ModeDefinitionResult {
   const list = new IssueList();
-  const data = toPlainJson(list, input);
+  const data = migrate(list, toPlainJson(list, input));
 
   if (data !== undefined) {
     readDefinition(list, data);
@@ -82,6 +85,19 @@ export function parseModeDefinition(text: string): ModeDefinition {
   }
 
   return result.definition;
+}
+
+function migrate(list: IssueList, data: unknown): unknown {
+  if (data === undefined) {
+    return undefined;
+  }
+
+  try {
+    return migrateModeDefinition(data);
+  } catch (error) {
+    list.add('schemaVersion', error instanceof Error ? error.message : 'Cannot migrate.');
+    return undefined;
+  }
 }
 
 /** One line per issue, for error messages and logs. */

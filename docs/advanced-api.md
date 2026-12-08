@@ -345,9 +345,22 @@ FEN APIs:
 - `formatFen(state)`
 - `parseFen(fen)`
 
+`deserializeGame(serialized, { library })`: `library` is a `ModeLibrary` that holds
+every mode version the saved games need. Standard chess is always known, so a save of
+it loads without a library. The option `library` replaces the earlier `modes` option
+(breaking).
+
+- The saved `mode` is `{ id, version, fingerprint? }`. The mode is looked up by exact
+  id and version; an unknown one throws `Unknown game mode: <id>@<version>`.
+- When the save has a `fingerprint`, it must equal the registered mode's
+  `fingerprint`, or loading throws an error that names both. Saves without a
+  fingerprint (code modes) are not checked.
+- `state.history` is kept, so folding `applyAction` over it from `createGame({ mode })`
+  with the same mode version reproduces the saved state.
+
 Use `serializeGame` for custom variants. The payload intentionally omits piece
-definitions, ability callbacks, and effect functions; pass definitions to `deserializeGame`
-when restoring. Use `formatFen` for standard chess positions.
+definitions, ability callbacks, and effect functions; the library supplies them when
+restoring. Use `formatFen` for standard chess positions.
 
 ## Modes
 
@@ -356,6 +369,11 @@ Subpath: `chesschemy/modes`
 - `standardMode`: standard chess as an ordinary `GameMode`.
 - `createStandardMode(options)`: standard rules with a custom id, players or piece types.
 - `createStandardSetup()`, `getStandardData(state)`: starting position and typed access to castling and en passant data.
+- `ModeLibrary`: the modes a server knows, every published version side by side.
+  `new ModeLibrary(modes?)`, `register(mode)` (throws on a duplicate id and version),
+  `get(id, version)`, `getLatest(id)` (highest semver, so `1.10.0` is after `1.9.0`),
+  `listVersions(id)` and `list()`. Unknown ids and versions give `undefined` or an
+  empty list. Pass it to `deserializeGame` as `{ library }`.
 
 A `GameMode` (see `defineMode` in `chesschemy/core`) bundles the board, piece types, action types, turn policy, objectives and rule hooks. Most applications should call `createGame()`.
 
@@ -372,6 +390,13 @@ JSON modes, safe to load from untrusted sources. See [JSON Modes](json-modes.md)
 - `createModeFromDefinition(definition)`: validate again and build a `GameMode`.
 - `formatModeIssues(issues)`, `modeVocabulary`, `modeLimits`,
   `CURRENT_SCHEMA_VERSION`.
+- `getModeFingerprint(definition)`: 16 hex characters that identify the content of a
+  definition. It ignores key order and is the same for an old-format definition and
+  its migrated form. `createModeFromDefinition` stores it as `GameMode.fingerprint`.
+- `migrateModeDefinition(input, { currentVersion?, migrations? })`: upgrade a
+  definition from an older `schemaVersion` without changing the input.
+  `validateModeDefinition` does this first. `modeMigrations` holds the engine's
+  migrations, none yet. Types: `ModeMigration`, `MigrateModeDefinitionOptions`.
 - Types: `ModeDefinition`, `ModeIssue`, `ModeDefinitionResult`, and the spec types
   for pieces, abilities, conditions, effects and objectives.
 
