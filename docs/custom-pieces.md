@@ -1,12 +1,12 @@
 # Custom Pieces
 
-Chesschemy variants are built from piece definitions, movement patterns, and
+Chesschemy variants are built from piece types, movement patterns, and
 JSON-friendly runtime state. The engine keeps rule resolution deterministic and
 leaves balance decisions to the variant author.
 
-The current engine validates two-player, king-based games: each side must have
-exactly one `king`, kings cannot be adjacent, and generated legal moves never
-capture kings.
+Games made with `createCustomGame` use chess rules: each side has exactly one
+`king`, kings cannot be adjacent and kings are never captured. For games without a
+king, or with your own turns and win conditions, see [Custom Modes](custom-modes.md).
 
 ## Choose A Definition Style
 
@@ -42,8 +42,29 @@ class Teleporter extends BasePiece {
 const teleporter = new Teleporter();
 ```
 
-Pass piece definition instances such as `teleporter` through
-`createVariantGame({ pieceDefinitions: [...] })` when assembling a variant.
+Pass piece type instances such as `teleporter` through
+`createCustomGame({ pieceTypes: [...] })` when assembling a variant.
+
+## Add Placement Metadata
+
+Piece types can declare optional setup-rank metadata for apps that validate
+their own setup screens or variant builders. This metadata is descriptive: the
+engine validates the metadata shape, but it does not reject a game state because
+a piece instance is placed on another rank.
+
+```ts
+import { definePiece } from 'chesschemy/pieces';
+
+const guardian = definePiece({
+  id: 'guardian',
+  displayName: 'Guardian',
+  setupRank: 'backRank',
+});
+```
+
+Allowed `setupRank` values are `'backRank'`, `'frontRank'`, or a positive integer.
+Piece instances still choose their concrete square with `position: { file,
+rank }`.
 
 ## Compose Richer Movement
 
@@ -118,7 +139,6 @@ class FreezeTower extends BasePiece {
   ];
 
   public override canMovePiece(_context: PieceBehaviorContext): boolean {
-    void _context;
     return false;
   }
 }
@@ -126,11 +146,12 @@ class FreezeTower extends BasePiece {
 const freezeTower = new FreezeTower();
 ```
 
-Pieces with a `frozen` status generate no legal moves. Finite statuses tick down
-when their owner ends a turn.
+Pieces with a `frozen` status generate no legal moves and cannot use active
+abilities; their passive and triggered abilities still work. Finite statuses tick
+down when their owner ends a turn. See [Abilities](abilities.md) for cooldowns.
 
-`PieceInstance.state` is JSON runtime state for a piece. Statuses are stored in
-`state.statuses`; `PieceStatus.data` is optional JSON metadata for an individual
+`Piece.state` is JSON runtime state for a piece. Statuses are stored in
+`state.statuses`; `StatusEffect.data` is optional JSON metadata for an individual
 status.
 
 Kings are immune to statuses and built-in effects. If an ability targets a king

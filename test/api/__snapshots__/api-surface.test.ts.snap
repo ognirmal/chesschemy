@@ -1,0 +1,481 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`frozen API surface > keeps the exports of . 1`] = `
+[
+  "BasePiece",
+  "CURRENT_SCHEMA_VERSION",
+  "ChainDepthError",
+  "GAME_RECORD_VERSION",
+  "MATCH_VERSION",
+  "ModeLibrary",
+  "PieceRegistry",
+  "SERIALIZATION_VERSION",
+  "STARTING_FEN",
+  "ValidationError",
+  "acceptDraw",
+  "activateAbility",
+  "addSourceStatus",
+  "addTargetStatus",
+  "allOf",
+  "antichessMode",
+  "anyOf",
+  "applyAction",
+  "atomicMode",
+  "canCaptureTarget",
+  "canRedo",
+  "canUndo",
+  "changeResource",
+  "checkmate",
+  "chess960Mode",
+  "claimDraw",
+  "coordinateKey",
+  "crazyhouseMode",
+  "createActiveAbility",
+  "createCapturePrevention",
+  "createChess960Setup",
+  "createCustomGame",
+  "createDropAction",
+  "createGame",
+  "createGameRecord",
+  "createMatch",
+  "createModeFromDefinition",
+  "createPawnType",
+  "createRandomGenerator",
+  "createRandomState",
+  "createStandardMode",
+  "createStandardSetup",
+  "createStatus",
+  "createTimeline",
+  "createTimelineFromActions",
+  "createTimelineFromPgn",
+  "createTriggeredAbility",
+  "createVariantLibrary",
+  "declineDraw",
+  "defineMode",
+  "definePiece",
+  "deserializeGame",
+  "deserializeMatch",
+  "drawGameRandomInteger",
+  "drawRandomInteger",
+  "eliminated",
+  "fiftyMoveRule",
+  "flagTimeout",
+  "fogOfWarMode",
+  "formatFen",
+  "formatModeIssues",
+  "formatPgn",
+  "formatPgnResult",
+  "formatSan",
+  "formatSquare",
+  "generateLegalMoves",
+  "getAbilityCooldownStatusId",
+  "getActivePlayer",
+  "getActivePlayerPieces",
+  "getAllActions",
+  "getAnimationEvents",
+  "getChecksGiven",
+  "getChess960BackRank",
+  "getCurrentState",
+  "getEventPiece",
+  "getEventSquare",
+  "getGameOutcome",
+  "getLegalActions",
+  "getLegalDestinations",
+  "getLegalDestinationsForPiece",
+  "getLegalMoves",
+  "getLegalMovesForPiece",
+  "getModeFingerprint",
+  "getOpponent",
+  "getPieceAt",
+  "getPieceById",
+  "getPieceStatus",
+  "getPieceStatuses",
+  "getPieceType",
+  "getPiecesForPlayer",
+  "getPlayedActions",
+  "getPlayerAnimationEvents",
+  "getPlayerToAct",
+  "getPlayerView",
+  "getPocket",
+  "getRemainingTime",
+  "getResult",
+  "getStandardData",
+  "getStateAt",
+  "hasAbilityCooldown",
+  "hasPieceStatus",
+  "hasPieceTag",
+  "hasResource",
+  "hasSourceStatus",
+  "hordeMode",
+  "isCheckmate",
+  "isCoordinateInsideBoard",
+  "isHiddenInformationMode",
+  "isImmunePiece",
+  "isInCheck",
+  "isInsufficientMaterial",
+  "isOccupied",
+  "isOccupiedByOpponent",
+  "isOccupiedByPlayer",
+  "isPlayableSquare",
+  "isRoyalPiece",
+  "isSameCoordinate",
+  "isSquareAttacked",
+  "isStalemate",
+  "isTurnOf",
+  "jumpToAction",
+  "kingOfTheHillMode",
+  "leaper",
+  "loadGameRecord",
+  "makeMove",
+  "matchesEventPiece",
+  "migrateModeDefinition",
+  "modeLimits",
+  "modeMigrations",
+  "modeVocabulary",
+  "negate",
+  "offerDraw",
+  "openReaction",
+  "parseAction",
+  "parseFen",
+  "parseModeDefinition",
+  "parsePgn",
+  "parseSan",
+  "parseSquare",
+  "playMatchAction",
+  "racingKingsMode",
+  "reachSquare",
+  "recordAction",
+  "redoAction",
+  "removeSource",
+  "removeSourceStatus",
+  "removeTargetPiece",
+  "removeTargetStatus",
+  "replayActions",
+  "replayStates",
+  "resign",
+  "royalCaptured",
+  "serializeGame",
+  "serializeMatch",
+  "setSourceAbilityCooldown",
+  "shuffleRandomly",
+  "slider",
+  "stalemate",
+  "standardMode",
+  "standardPieceTypes",
+  "standardPromotionTypeIds",
+  "stationary",
+  "stepper",
+  "submitAction",
+  "teleportSourceToTarget",
+  "threeCheckMode",
+  "threefoldRepetition",
+  "tickPieceStatuses",
+  "toCoordinate",
+  "undoAction",
+  "updateSourceState",
+  "updateTargetPieceState",
+  "validateAbility",
+  "validateAction",
+  "validateGameState",
+  "validateModeDefinition",
+  "validateMove",
+  "variantModes",
+  "withAddedPieceStatus",
+  "withRemovedPieceStatus",
+]
+`;
+
+exports[`frozen API surface > keeps the exports of abilities 1`] = `
+[
+  "activateAbility",
+  "allOf",
+  "anyOf",
+  "canCaptureTarget",
+  "createActiveAbility",
+  "createCapturePrevention",
+  "createTriggeredAbility",
+  "hasResource",
+  "hasSourceStatus",
+  "isTurnOf",
+  "matchesEventPiece",
+  "negate",
+  "validateAbility",
+]
+`;
+
+exports[`frozen API surface > keeps the exports of content 1`] = `
+[
+  "CURRENT_SCHEMA_VERSION",
+  "createModeFromDefinition",
+  "formatModeIssues",
+  "getModeFingerprint",
+  "migrateModeDefinition",
+  "modeLimits",
+  "modeMigrations",
+  "modeVocabulary",
+  "parseModeDefinition",
+  "validateModeDefinition",
+]
+`;
+
+exports[`frozen API surface > keeps the exports of core 1`] = `
+[
+  "ChainDepthError",
+  "ChesschemyError",
+  "ValidationError",
+  "buildState",
+  "coordinateKey",
+  "createCustomGame",
+  "createGame",
+  "createRandomGenerator",
+  "createRandomState",
+  "defineMode",
+  "drawGameRandomInteger",
+  "drawRandomInteger",
+  "formatSquare",
+  "getActivePlayer",
+  "getOpponent",
+  "isCoordinateInsideBoard",
+  "isPlayableSquare",
+  "isRandomState",
+  "isSameCoordinate",
+  "parseSquare",
+  "shuffleRandomly",
+  "toCoordinate",
+]
+`;
+
+exports[`frozen API surface > keeps the exports of effects 1`] = `
+[
+  "addSourceStatus",
+  "addTargetStatus",
+  "changeResource",
+  "openReaction",
+  "removeSource",
+  "removeSourceStatus",
+  "removeTargetPiece",
+  "removeTargetStatus",
+  "setSourceAbilityCooldown",
+  "teleportSourceToTarget",
+  "updateSourceState",
+  "updateTargetPieceState",
+]
+`;
+
+exports[`frozen API surface > keeps the exports of events 1`] = `
+[
+  "getEventPiece",
+  "getEventSquare",
+]
+`;
+
+exports[`frozen API surface > keeps the exports of match 1`] = `
+[
+  "MATCH_VERSION",
+  "acceptDraw",
+  "claimDraw",
+  "createMatch",
+  "declineDraw",
+  "deserializeMatch",
+  "flagTimeout",
+  "getRemainingTime",
+  "offerDraw",
+  "playMatchAction",
+  "resign",
+  "serializeMatch",
+]
+`;
+
+exports[`frozen API surface > keeps the exports of modes 1`] = `
+[
+  "ModeLibrary",
+  "createStandardMode",
+  "createStandardSetup",
+  "formatSan",
+  "generateCastlingMoves",
+  "getStandardData",
+  "insufficientMaterial",
+  "parseMoveNotation",
+  "parseSan",
+  "resetsHalfMoveClock",
+  "standardBackRank",
+  "standardMode",
+  "standardRules",
+  "updateCastlingRights",
+  "updateStandardData",
+  "validateCastlingRights",
+  "validateEnPassantTarget",
+  "validatePromotion",
+]
+`;
+
+exports[`frozen API surface > keeps the exports of movement 1`] = `
+[
+  "leaper",
+  "slider",
+  "stationary",
+  "stepper",
+]
+`;
+
+exports[`frozen API surface > keeps the exports of pieces 1`] = `
+[
+  "BasePiece",
+  "PieceRegistry",
+  "createPawnType",
+  "definePiece",
+  "getPieceType",
+  "hasPieceTag",
+  "isImmunePiece",
+  "isRoyalPiece",
+  "standardPieceTypes",
+  "standardPromotionTypeIds",
+]
+`;
+
+exports[`frozen API surface > keeps the exports of queries 1`] = `
+[
+  "getActivePlayerPieces",
+  "getLegalDestinations",
+  "getLegalDestinationsForPiece",
+  "getLegalMoves",
+  "getLegalMovesForPiece",
+  "getPieceAt",
+  "getPieceById",
+  "getPiecesForPlayer",
+  "isOccupied",
+  "isOccupiedByOpponent",
+  "isOccupiedByPlayer",
+]
+`;
+
+exports[`frozen API surface > keeps the exports of replay 1`] = `
+[
+  "GAME_RECORD_VERSION",
+  "canRedo",
+  "canUndo",
+  "createGameRecord",
+  "createTimeline",
+  "createTimelineFromActions",
+  "getAllActions",
+  "getCurrentState",
+  "getPlayedActions",
+  "getStateAt",
+  "jumpToAction",
+  "loadGameRecord",
+  "recordAction",
+  "redoAction",
+  "replayActions",
+  "replayStates",
+  "undoAction",
+]
+`;
+
+exports[`frozen API surface > keeps the exports of rules 1`] = `
+[
+  "abilityActionType",
+  "applyAction",
+  "canAffordAction",
+  "checkmate",
+  "eliminated",
+  "evaluateObjectives",
+  "fiftyMoveRule",
+  "formatSan",
+  "generateLegalMoves",
+  "getActionCost",
+  "getDefaultPositionKey",
+  "getGameOutcome",
+  "getLegalActions",
+  "getPositionKey",
+  "getResult",
+  "isCheckmate",
+  "isInCheck",
+  "isInsufficientMaterial",
+  "isRoyalThreatened",
+  "isSquareAttacked",
+  "isStalemate",
+  "makeMove",
+  "moveActionType",
+  "parseSan",
+  "passActionType",
+  "reachSquare",
+  "royalCaptured",
+  "stalemate",
+  "threefoldRepetition",
+  "validateAction",
+  "validateMove",
+]
+`;
+
+exports[`frozen API surface > keeps the exports of serialization 1`] = `
+[
+  "SERIALIZATION_VERSION",
+  "STARTING_FEN",
+  "createTimelineFromPgn",
+  "deserializeGame",
+  "formatFen",
+  "formatPgn",
+  "formatPgnResult",
+  "parseFen",
+  "parsePgn",
+  "serializeGame",
+]
+`;
+
+exports[`frozen API surface > keeps the exports of server 1`] = `
+[
+  "getPlayerToAct",
+  "parseAction",
+  "submitAction",
+]
+`;
+
+exports[`frozen API surface > keeps the exports of statuses 1`] = `
+[
+  "createStatus",
+  "getAbilityCooldownStatusId",
+  "getPieceStatus",
+  "getPieceStatuses",
+  "hasAbilityCooldown",
+  "hasPieceStatus",
+  "tickPieceStatuses",
+  "withAddedPieceStatus",
+  "withRemovedPieceStatus",
+]
+`;
+
+exports[`frozen API surface > keeps the exports of validation 1`] = `
+[
+  "validateGameState",
+]
+`;
+
+exports[`frozen API surface > keeps the exports of variants 1`] = `
+[
+  "antichessMode",
+  "atomicMode",
+  "chess960Mode",
+  "crazyhouseMode",
+  "createChess960Setup",
+  "createDropAction",
+  "createVariantLibrary",
+  "fogOfWarMode",
+  "getChecksGiven",
+  "getChess960BackRank",
+  "getPocket",
+  "hordeMode",
+  "kingOfTheHillMode",
+  "racingKingsMode",
+  "threeCheckMode",
+  "variantModes",
+]
+`;
+
+exports[`frozen API surface > keeps the exports of views 1`] = `
+[
+  "getAnimationEvents",
+  "getPlayerAnimationEvents",
+  "getPlayerView",
+  "isHiddenInformationMode",
+]
+`;

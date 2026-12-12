@@ -42,3 +42,9 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Check browser bundles
+        run: npm run check:browser
+
+      - name: Benchmark
+        run: npm run bench

@@ -1,1 +1,1 @@
-export * from './boardQueries.js';
+export * from './piece-queries.js';

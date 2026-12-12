@@ -10,21 +10,18 @@ responsibility of the host application.
 Treat every client-provided move, ability input, serialized state, and custom
 variant definition as untrusted until validated.
 
-Recommended server-side flow:
+Do not accept a client-updated `GameState` as authoritative in multiplayer games.
+Keep the state on the server, receive actions from clients through `submitAction`
+with the player id taken from your session, and send each player only their
+`getPlayerView`. See [Web Integration](web.md).
 
-```ts
-import { Game, move, validateGameState } from 'chesschemy';
+## JSON Modes
 
-let game = Game();
-
-validateGameState(game);
-game = move(game, 'e2', 'e4');
-```
-
-Do not accept a client-updated `GameState` as authoritative in multiplayer
-games. Store the authoritative state on the server, receive compact action
-inputs from clients, validate them with Chesschemy, and broadcast the resulting
-state or event summary.
+Player-made modes should use the JSON format (`chesschemy/content`), never code.
+`parseModeDefinition` and `validateModeDefinition` accept only a closed vocabulary
+under fixed limits, and `createModeFromDefinition` builds a mode that holds no player
+code. Still apply your own limits to who may upload, how often, and how many modes
+an account may store. See [JSON Modes](json-modes.md).
 
 ## Custom Callback Safety
 
@@ -44,20 +41,20 @@ outside Chesschemy before running user-authored code.
 
 ## Serialization
 
-`save` returns JSON-friendly engine state and intentionally omits piece
+`serializeGame` returns JSON-friendly engine state and intentionally omits piece
 definitions, ability callbacks, effect functions, and classes. Persist the
-saved payload with a version and reattach trusted definitions during restore:
+saved payload and pass a library of trusted modes during restore:
 
 ```ts
-import { load, save } from 'chesschemy';
+import { deserializeGame, ModeLibrary, serializeGame } from 'chesschemy';
 
-const saved = save(game);
-const restored = load(saved, {
-  pieceDefinitions: trustedDefinitions,
+const saved = serializeGame(game);
+const restored = deserializeGame(saved, {
+  library: new ModeLibrary(trustedModes),
 });
 ```
 
-Validate restored state before using it in gameplay. `load` already validates
+Validate restored state before using it in gameplay. `deserializeGame` already validates
 the state it returns.
 
 FEN parsing is for standard chess positions. Do not use FEN as a custom-variant

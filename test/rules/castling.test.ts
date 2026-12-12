@@ -1,12 +1,8 @@
-import type {
-  Coordinate,
-  GameState,
-  PieceInstance,
-  PlayerId,
-  PseudoLegalMove,
-} from '../../src/index.js';
+import { getStandardData } from '../../src/modes/index.js';
+import { chessState } from '../support/chess-state.js';
+import type { Coordinate, GameState, Piece, PlayerId, Move } from '../../src/index.js';
 import { generateLegalMoves } from '../../src/rules/index.js';
-import { applyMove } from '../../src/rules/applyMove.js';
+import { applyMove } from '../../src/rules/apply-move.js';
 
 describe('castling', () => {
   it('generates king-side and queen-side castling when rights, path, and attacks allow it', () => {
@@ -49,7 +45,7 @@ describe('castling', () => {
         rank: 1,
       },
     );
-    expect(nextState.standard?.castlingRights.white).toEqual({
+    expect(getStandardData(nextState).castlingRights?.white).toEqual({
       kingSide: false,
       queenSide: false,
     });
@@ -94,7 +90,7 @@ describe('castling', () => {
       move('white-king', { file: 5, rank: 1 }, { file: 5, rank: 2 }),
     );
 
-    expect(afterKingMove.standard?.castlingRights.white).toEqual({
+    expect(getStandardData(afterKingMove).castlingRights?.white).toEqual({
       kingSide: false,
       queenSide: false,
     });
@@ -110,53 +106,34 @@ describe('castling', () => {
       move('white-rook-a', { file: 1, rank: 1 }, { file: 1, rank: 2 }),
     );
 
-    expect(afterRookMove.standard?.castlingRights.white).toEqual({
+    expect(getStandardData(afterRookMove).castlingRights?.white).toEqual({
       kingSide: true,
       queenSide: false,
     });
   });
 });
 
-function gameState(pieces: readonly PieceInstance[], activePlayer: PlayerId = 'white'): GameState {
-  return {
-    board: { files: 8, ranks: 8 },
+function gameState(pieces: readonly Piece[], activePlayer: PlayerId = 'white'): GameState {
+  return chessState({
     pieces,
-    turn: {
-      activePlayer,
-      fullMove: 1,
-      halfMoveClock: 0,
+    activePlayer,
+    castlingRights: {
+      black: { kingSide: true, queenSide: true },
+      white: { kingSide: true, queenSide: true },
     },
-    ruleset: {
-      id: 'standard-chess',
-      version: '0.1.0',
-      displayName: 'Standard Chess',
-    },
-    standard: {
-      castlingRights: {
-        black: { kingSide: true, queenSide: true },
-        white: { kingSide: true, queenSide: true },
-      },
-    },
-    history: [],
-    status: { kind: 'active' },
-  };
+  });
 }
 
-function piece(
-  id: string,
-  definitionId: string,
-  owner: PlayerId,
-  position: Coordinate,
-): PieceInstance {
+function piece(id: string, typeId: string, owner: PlayerId, position: Coordinate): Piece {
   return {
     id,
-    definitionId,
+    typeId: typeId,
     owner,
     position,
   };
 }
 
-function move(pieceId: string, from: Coordinate, to: Coordinate): PseudoLegalMove {
+function move(pieceId: string, from: Coordinate, to: Coordinate): Move {
   return {
     kind: 'move',
     pieceId,

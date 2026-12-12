@@ -51,7 +51,7 @@ Prefer additive public API changes. When changing an existing API, update:
 
 - the relevant source barrel export
 - `package.json` exports if a new subpath is added
-- `test/api/publicExports.test.ts`
+- `test/api/public-exports.test.ts` and the API snapshot
 - `README.md`
 - `docs/public-api.md`
 - `docs/advanced-api.md`
@@ -80,10 +80,7 @@ Examples should be small, copy-pasteable, and realistic. Prefer imports from
 `chesschemy` or documented subpaths. Avoid private module imports in docs and
 examples.
 
-When documenting custom variants, include both kings and keep examples within
-the current two-player, king-based validation model.
-
-Use `save` and `load` for custom variants. Use `fen` and `fromFen` only for
+Use `serializeGame` and `deserializeGame` for custom variants. Use `formatFen` and `parseFen` only for
 standard chess positions.
 
 ## Release Notes

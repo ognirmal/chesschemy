@@ -4,18 +4,18 @@ Abilities add programmable behavior to custom pieces. Active abilities are
 called by application code, passive abilities answer engine rule questions, and
 triggered abilities react to deterministic engine events.
 
-Abilities are part of trusted piece definitions. Serialized game state does not
+Abilities are part of trusted piece types. Serialized game state does not
 store ability callbacks or effect functions; reattach trusted definitions when
 restoring custom games.
 
 ## Add An Active Ability
 
-Active abilities are invoked with `useAbility`. Target rules describe whether a
+Active abilities are invoked with `activateAbility`. Target rules describe whether a
 target is required, how far it can be, and what occupancy it must satisfy.
 
 ```ts
 import type { AbilityDefinition } from 'chesschemy/abilities';
-import { useAbility } from 'chesschemy/abilities';
+import { activateAbility } from 'chesschemy/abilities';
 import { teleportSourceToTarget } from 'chesschemy/effects';
 import { BasePiece } from 'chesschemy/pieces';
 
@@ -35,7 +35,7 @@ class Wizard extends BasePiece {
 
 const wizard = new Wizard();
 
-const nextGame = useAbility(game, {
+const nextGame = activateAbility(game, {
   pieceId: 'white-wizard',
   abilityId: 'blink',
   target: { file: 6, rank: 5 },
@@ -52,14 +52,15 @@ intentionally allow this non-chess behavior.
 
 ## Add Statuses And Cooldowns
 
-Statuses are JSON-friendly entries stored under `PieceInstance.state.statuses`.
+Statuses are JSON-friendly entries stored under `Piece.state.statuses`.
 Built-in status helpers can add, remove, inspect, and tick statuses.
 
 ```ts
+import type { AbilityDefinition } from 'chesschemy/abilities';
 import { addTargetStatus, setSourceAbilityCooldown } from 'chesschemy/effects';
 import { hasAbilityCooldown } from 'chesschemy/statuses';
 
-const freeze = {
+const freeze: AbilityDefinition = {
   id: 'freeze',
   kind: 'active',
   displayName: 'Freeze',
@@ -69,9 +70,18 @@ const freeze = {
 };
 ```
 
-Pieces with a `frozen` status generate no legal moves. Finite statuses tick down
-when their owner ends a turn and are removed when their duration reaches zero.
-Kings are immune to built-in statuses and effects.
+Finite statuses tick down when their owner ends a turn and are removed when
+their duration reaches zero. Kings are immune to built-in statuses and effects.
+
+The engine enforces these status rules, so abilities do not need their own
+`canActivate` checks for them:
+
+- A piece with a `frozen` status generates no moves and cannot use active
+  abilities. Passive and triggered abilities keep working, because they are not
+  actions the piece chooses to take.
+- A `cooldown:<abilityId>` status, added by `setSourceAbilityCooldown`, blocks that
+  one ability. It applies to active and triggered abilities, never passive ones,
+  and it does not affect the piece's other abilities.
 
 ## React To Events
 
@@ -143,25 +153,63 @@ const shieldAdjacentAlly: AbilityDefinition = {
 };
 ```
 
-See [Passive Abilities](passive-abilities.md) for design notes and the current
-supported hook.
-
-## Serialize Custom Games
-
-`save` stores JSON-friendly runtime state. Piece definitions, ability callbacks,
-and effect functions are intentionally not included in the saved payload.
-Reattach definitions when restoring with `load`.
+The same rule as a building block:
 
 ```ts
-import { load, save } from 'chesschemy';
+import { createCapturePrevention } from 'chesschemy/abilities';
 
-const saved = save(game);
-const restored = load(saved, {
-  pieceDefinitions: [wizard, assassin],
+const shield = createCapturePrevention({
+  id: 'shield-adjacent-ally',
+  displayName: 'Shield Adjacent Ally',
+  of: 'allies',
+  within: 1,
 });
 ```
 
-FEN support is for standard chess positions only. Use `save` and `load` for
+See [Passive Abilities](passive-abilities.md) for design notes and the current
+supported hook.
+
+## Compose Abilities From Blocks
+
+`createActiveAbility` and `createTriggeredAbility` take a `when` condition built
+from `allOf`, `anyOf`, `negate`, `hasSourceStatus`, `hasResource`, `isTurnOf` and
+`matchesEventPiece`. A triggered ability can aim at a square of its event with
+`targetFrom`.
+
+```ts
+import { createTriggeredAbility, matchesEventPiece } from 'chesschemy/abilities';
+import { removeTargetPiece } from 'chesschemy/effects';
+
+const revenge = createTriggeredAbility({
+  id: 'revenge',
+  displayName: 'Revenge',
+  on: 'piece:captured',
+  when: matchesEventPiece({ role: 'subject', isSource: true }),
+  targetFrom: 'event-at',
+  target: { range: 0, includeSelf: true, occupancy: 'enemy' },
+  effects: [removeTargetPiece()],
+});
+```
+
+These are the same blocks that [JSON Modes](json-modes.md) compile to.
+
+## Serialize Custom Games
+
+`serializeGame` stores JSON-friendly runtime state. Piece types, ability callbacks,
+and effect functions are intentionally not included in the saved payload.
+Pass the mode back in a `ModeLibrary` when restoring with `deserializeGame`.
+
+```ts
+import { deserializeGame, serializeGame } from 'chesschemy';
+import { ModeLibrary } from 'chesschemy/modes';
+
+const saved = serializeGame(game);
+const restored = deserializeGame(saved, {
+  library: new ModeLibrary([game.mode]),
+});
+```
+
+FEN support is for standard chess positions only. Use `serializeGame` and `deserializeGame` for
 custom pieces and abilities.
 
 ## Runnable Examples

@@ -31,6 +31,11 @@ jobs:
         run: npm run prepublishOnly
 
       - name: Publish
-        run: npm publish --provenance
+        # Prereleases go to the `beta` tag so `latest` stays on the stable release.
+        run: |
+          case "$(node -p "require('./package.json').version")" in
+            *-*) npm publish --provenance --tag beta ;;
+            *) npm publish --provenance ;;
+          esac
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

@@ -16,8 +16,9 @@
 
 Chesschemy gives you deterministic rules, legal move generation, check
 filtering, state transitions, validation, FEN helpers, and JSON-friendly
-serialization. It does not include a renderer, server, database, auth,
-matchmaking, clocks, or UI.
+serialization, plus nine variants, clocks, draw offers, server-side action
+checking and per-player views. It does not include a renderer, network server,
+database, auth, matchmaking, AI opponent, or UI.
 
 Use it when you want to build a chess-like game and keep your application code
 focused on presentation and product behavior.
@@ -38,68 +39,70 @@ Package basics:
 ## Quick Start
 
 ```ts
-import { Game, move, moves, turn } from 'chesschemy';
+import { createGame, makeMove, getLegalDestinations, getActivePlayer } from 'chesschemy';
 
-let game = Game();
+let game = createGame();
 
-console.log(turn(game)); // "white"
-console.log(moves(game, 'e2')); // ['e3', 'e4']
+console.log(getActivePlayer(game)); // "white"
+console.log(getLegalDestinations(game, 'e2')); // ['e3', 'e4']
 
-game = move(game, 'e2', 'e4');
+game = makeMove(game, 'e2', 'e4');
 
-console.log(turn(game)); // "black"
+console.log(getActivePlayer(game)); // "black"
 ```
 
 You can also pass one move string:
 
 ```ts
-game = move(game, 'Nf3'); // SAN
-game = move(game, 'e7e5'); // coordinate notation
+game = makeMove(game, 'Nf3'); // SAN
+game = makeMove(game, 'e7e5'); // coordinate notation
 ```
 
 Most board APIs accept algebraic squares such as `'e4'` and numeric coordinates
 such as `{ file: 5, rank: 4 }`.
 
-## Breaking Changes In 0.7
+## Breaking Changes In 1.0 (unreleased)
 
-The package root now presents the simple API first. Older verbose helpers are
-still available from their focused subpaths, but they are no longer exported
-from `chesschemy`.
+1.0 uses one name per action. Old names are removed.
 
-Use these root imports for common app code:
+| 0.7                                | 1.0                                |
+| ---------------------------------- | ---------------------------------- |
+| `Game`                             | `createGame`                       |
+| `createVariantGame`                | `createCustomGame`                 |
+| `move`                             | `makeMove`                         |
+| `validate`                         | `validateMove`                     |
+| `useAbility`                       | `activateAbility`                  |
+| `moves`                            | `getLegalDestinations`             |
+| `legalMoves`                       | `getLegalMoves`                    |
+| `pieceAt`                          | `getPieceAt`                       |
+| `turn`                             | `getActivePlayer`                  |
+| `result` (string)                  | `getResult` (`GameResult` object)  |
+| `fen`, `fromFen`                   | `formatFen`, `parseFen`            |
+| `moveSan`                          | `parseSan`                         |
+| `save`, `load`                     | `serializeGame`, `deserializeGame` |
+| `isCheck`                          | `isInCheck`                        |
+| `PseudoLegalMove`                  | `Move`                             |
+| `PieceInstance`, `PieceDefinition` | `Piece`, `PieceType`               |
+| `definitionId`, `pieceDefinitions` | `typeId`, `pieceTypes`             |
+| `promotionDefinitionId`            | `promotionTypeId`                  |
+| piece type `rank`                  | `setupRank`                        |
+| `state.status`, `GameStatus`       | `state.result`, `GameResult`       |
+| `PieceStatus`                      | `StatusEffect`                     |
+
+Saved games use serialization version 3. Saves from older versions cannot be loaded.
+
+Breaking: `deserializeGame(save, { modes })` is replaced by `deserializeGame(save, { library })`.
+The library is a `ModeLibrary` from `chesschemy/modes` that holds every mode version your saved
+games need. Standard chess is always known. A save from a JSON mode also records the fingerprint of
+the content it was played with, and loading fails if the registered mode differs. See
+[JSON Modes](docs/json-modes.md#versions-and-saved-games).
 
 ```ts
-import {
-  Game,
-  fen,
-  fromFen,
-  isCheck,
-  load,
-  move,
-  moves,
-  pieceAt,
-  result,
-  save,
-  turn,
-  validate,
-} from 'chesschemy';
+import { ModeLibrary } from 'chesschemy/modes';
+
+const library = new ModeLibrary([spellduelV1, spellduelV2]);
+const restored = deserializeGame(JSON.parse(text), { library });
 ```
-
-Migration examples:
-
-- `createGame()` -> `Game()`
-- `makeMove(game, input)` -> `move(game, 'e2', 'e4')` or `move(game, 'Nf3')`
-- `validateMove(game, input)` -> `validate(game, 'e2', 'e4')`
-- `getPieceAt(game, square)` -> `pieceAt(game, square)`
-- `legalMoves(game, square)` -> `moves(game, square)` for destination strings
-- `serializeFen(game)` / `deserializeFen(text)` -> `fen(game)` /
-  `fromFen(text)`
-- `serializeGameState(game)` / `deserializeGameState(data)` -> `save(game)` /
-  `load(data)`
-- `isKingInCheck(game, player)` -> `isCheck(game, player)`
-
-Use [Simple API](docs/public-api.md) for the short names and
-[Advanced API](docs/advanced-api.md) when you need the full verbose helpers.
 
 ## What It Supports
 
@@ -111,20 +114,24 @@ Use [Simple API](docs/public-api.md) for the short names and
 - Active, passive, and triggered abilities
 - Statuses, cooldowns, and built-in effect helpers
 - Board query helpers for UI integration
+- Chess960, King of the Hill, Three-check, Atomic, Horde, Antichess, Racing Kings,
+  Crazyhouse and Fog of War
+- JSON modes that are safe to load from players
+- Clocks, resign and draw offers, server validation, player views and animation events
+- Replay, undo, PGN and a browser build
 - Standard chess FEN import/export
 - JSON-friendly game-state serialization
 
-The current rules engine is intentionally two-player and king-based: validated
-games must have exactly two players and exactly one `king` piece for each
-player.
+Games have two players. A king is optional: a mode decides which pieces are royal.
+`createCustomGame` uses standard chess rules, so it needs one king per player.
 
 ## Custom Variants
 
-Custom variants are built with piece definitions, movement patterns, abilities,
+Custom variants are built with piece types, movement patterns, abilities,
 effects, and an explicit initial position.
 
 ```ts
-import { createVariantGame } from 'chesschemy';
+import { createCustomGame } from 'chesschemy';
 import type { MoveCandidate, PieceBehaviorContext } from 'chesschemy/movement';
 import { BasePiece } from 'chesschemy/pieces';
 
@@ -139,37 +146,35 @@ class Wizard extends BasePiece {
 
 const wizard = new Wizard();
 
-const game = createVariantGame({
+const game = createCustomGame({
   board: { files: 8, ranks: 8 },
   pieces: [
     {
       id: 'white-wizard',
-      definitionId: 'wizard',
+      typeId: 'wizard',
       owner: 'white',
       position: { file: 4, rank: 1 },
     },
     {
       id: 'white-king',
-      definitionId: 'king',
+      typeId: 'king',
       owner: 'white',
       position: { file: 5, rank: 1 },
     },
     {
       id: 'black-king',
-      definitionId: 'king',
+      typeId: 'king',
       owner: 'black',
       position: { file: 5, rank: 8 },
     },
   ],
-  pieceDefinitions: [wizard],
-  ruleset: {
-    id: 'wizard-chess',
-    version: '1.0.0',
-    displayName: 'Wizard Chess',
-  },
+  pieceTypes: [wizard],
+  id: 'wizard-chess',
+  version: '1.0.0',
+  displayName: 'Wizard Chess',
 });
 
-console.log(game.ruleset.displayName);
+console.log(game.mode.displayName);
 ```
 
 ## Import Paths
@@ -178,33 +183,33 @@ Most application code can import from the package root:
 
 ```ts
 import {
-  Game,
-  fen,
-  fromFen,
-  isCheck,
-  load,
-  move,
-  moves,
-  pieceAt,
-  result,
-  save,
-  turn,
-  validate,
+  createGame,
+  formatFen,
+  parseFen,
+  isInCheck,
+  deserializeGame,
+  makeMove,
+  getLegalDestinations,
+  getPieceAt,
+  getResult,
+  serializeGame,
+  getActivePlayer,
+  validateMove,
 } from 'chesschemy';
 ```
 
 ```ts
-const text = fen(game);
-const fromText = fromFen(text);
+const text = formatFen(game);
+const fromText = parseFen(text);
 
-const snapshot = save(game);
-const restored = load(snapshot);
+const snapshot = serializeGame(game);
+const restored = deserializeGame(snapshot);
 ```
 
 Focused subpaths are available for variant-building APIs:
 
 ```ts
-import { useAbility } from 'chesschemy/abilities';
+import { activateAbility } from 'chesschemy/abilities';
 import { teleportSourceToTarget } from 'chesschemy/effects';
 import { stepper } from 'chesschemy/movement';
 ```
@@ -214,11 +219,15 @@ Do not import from `src/*` or `dist/*`; those paths are not public API.
 ## Guides
 
 - [Getting Started](docs/getting-started.md)
+- [Variants](docs/variants.md)
+- [Custom Modes](docs/custom-modes.md)
+- [Web Integration](docs/web.md)
 - [Simple API](docs/public-api.md)
 - [Advanced API](docs/advanced-api.md)
 - [Custom Pieces](docs/custom-pieces.md)
 - [Abilities](docs/abilities.md)
 - [Passive Abilities](docs/passive-abilities.md)
+- [JSON Modes](docs/json-modes.md)
 - [Architecture](docs/architecture.md)
 - [Security Notes](docs/security.md)
 - [Collaboration Guide](docs/collaboration.md)

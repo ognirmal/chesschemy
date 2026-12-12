@@ -59,7 +59,9 @@ Before a release that changes behavior or public API, review:
 
 ## Publish
 
-When the dry run is correct:
+Prefer the Publish workflow on GitHub. It sends prerelease versions such as
+`1.0.0-beta.1` to the `beta` tag. When publishing by hand, add `--tag beta` for a
+prerelease:
 
 ```sh
 npm publish

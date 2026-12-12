@@ -1,6 +1,6 @@
 {
   "name": "chesschemy",
-  "version": "0.7.0",
+  "version": "1.0.0-beta.1",
   "description": "A TypeScript-first engine for chess and programmable chess variants.",
   "license": "MIT",
   "author": "ognirmal",
@@ -22,6 +22,7 @@
   },
   "files": [
     "dist",
+    "schema",
     "docs",
     "examples",
     "CHANGELOG.md",
@@ -31,26 +32,44 @@
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "unpkg": "./dist/browser/chesschemy.global.js",
+  "jsdelivr": "./dist/browser/chesschemy.global.js",
   "exports": {
     ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./browser": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "default": "./dist/browser/index.js"
     },
     "./*": {
-      "types": "./dist/*/index.d.ts",
-      "import": "./dist/*/index.js",
-      "require": "./dist/*/index.cjs"
+      "import": {
+        "types": "./dist/*/index.d.ts",
+        "default": "./dist/*/index.js"
+      },
+      "require": {
+        "types": "./dist/*/index.d.cts",
+        "default": "./dist/*/index.cjs"
+      }
     }
   },
   "scripts": {
-    "build": "tsup",
+    "bench": "node benchmarks/run.mjs",
+    "build": "rimraf dist && node --max-old-space-size=4096 node_modules/tsup/dist/cli-default.js",
+    "check:browser": "node scripts/check-browser-build.mjs",
     "clean": "rimraf dist coverage",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint src test examples",
     "pack:dry-run": "npm pack --dry-run",
-    "prepublishOnly": "npm run clean && npm run format:check && npm run lint && npm run typecheck && npm test && npm run build",
+    "prepublishOnly": "npm run clean && npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run check:browser",
     "publish:dry-run": "npm publish --dry-run",
     "coverage": "vitest run --coverage",
     "test": "vitest run",
@@ -88,5 +107,8 @@
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.32.1",
     "vitest": "^3.1.4"
+  },
+  "allowScripts": {
+    "esbuild@0.27.7": true
   }
 }

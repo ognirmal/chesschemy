@@ -1,0 +1,134 @@
+import { chessState } from '../support/chess-state.js';
+import type { Coordinate, GameState, Piece, PlayerId, Move } from '../../src/index.js';
+import { ValidationError } from '../../src/index.js';
+import { generateLegalMoves } from '../../src/rules/index.js';
+import { applyMove } from '../../src/rules/apply-move.js';
+
+describe('en passant and promotion', () => {
+  it('sets an en passant target after a two-square pawn move', () => {
+    const state = gameState([
+      piece('white-pawn', 'pawn', 'white', { file: 5, rank: 2 }),
+      piece('white-king', 'king', 'white', { file: 1, rank: 1 }),
+      piece('black-king', 'king', 'black', { file: 8, rank: 8 }),
+    ]);
+
+    const nextState = applyMove(
+      state,
+      move('white-pawn', { file: 5, rank: 2 }, { file: 5, rank: 4 }),
+    );
+
+    expect(nextState.data.enPassantTarget).toEqual({ file: 5, rank: 3 });
+  });
+
+  it('generates and applies en passant captures', () => {
+    const state = gameState(
+      [
+        piece('white-pawn', 'pawn', 'white', { file: 5, rank: 5 }),
+        piece('black-pawn', 'pawn', 'black', { file: 4, rank: 5 }),
+        piece('white-king', 'king', 'white', { file: 1, rank: 1 }),
+        piece('black-king', 'king', 'black', { file: 8, rank: 8 }),
+      ],
+      'white',
+      { file: 4, rank: 6 },
+    );
+
+    const enPassantMove = generateLegalMoves(state).find(
+      (candidate) => candidate.captureSquare !== undefined,
+    );
+
+    expect(enPassantMove).toMatchObject({
+      pieceId: 'white-pawn',
+      to: { file: 4, rank: 6 },
+      capturePieceId: 'black-pawn',
+      captureSquare: { file: 4, rank: 5 },
+    });
+
+    if (enPassantMove === undefined) {
+      throw new Error('Expected en passant move to be generated.');
+    }
+
+    const nextState = applyMove(state, enPassantMove);
+
+    expect(nextState.pieces.find((candidate) => candidate.id === 'black-pawn')).toBeUndefined();
+    expect(nextState.pieces.find((candidate) => candidate.id === 'white-pawn')?.position).toEqual({
+      file: 4,
+      rank: 6,
+    });
+    expect(nextState.data.enPassantTarget).toBeUndefined();
+    expect(nextState.turn.halfMoveClock).toBe(0);
+  });
+
+  it('clears en passant targets after ordinary moves', () => {
+    const state = gameState(
+      [
+        piece('white-knight', 'knight', 'white', { file: 2, rank: 1 }),
+        piece('white-king', 'king', 'white', { file: 1, rank: 1 }),
+        piece('black-king', 'king', 'black', { file: 8, rank: 8 }),
+      ],
+      'white',
+      { file: 4, rank: 6 },
+    );
+
+    const nextState = applyMove(
+      state,
+      move('white-knight', { file: 2, rank: 1 }, { file: 3, rank: 3 }),
+    );
+
+    expect(nextState.data.enPassantTarget).toBeUndefined();
+  });
+
+  it('applies valid promotion and rejects invalid promotion requests', () => {
+    const state = gameState([
+      piece('white-pawn', 'pawn', 'white', { file: 1, rank: 7 }),
+      piece('white-king', 'king', 'white', { file: 5, rank: 1 }),
+      piece('black-king', 'king', 'black', { file: 5, rank: 8 }),
+    ]);
+
+    const promoted = applyMove(state, {
+      kind: 'move',
+      pieceId: 'white-pawn',
+      from: { file: 1, rank: 7 },
+      to: { file: 1, rank: 8 },
+      promotionTypeId: 'queen',
+    });
+
+    expect(promoted.pieces.find((candidate) => candidate.id === 'white-pawn')?.typeId).toBe(
+      'queen',
+    );
+    expect(() =>
+      applyMove(state, {
+        kind: 'move',
+        pieceId: 'white-pawn',
+        from: { file: 1, rank: 7 },
+        to: { file: 1, rank: 8 },
+        promotionTypeId: 'king',
+      }),
+    ).toThrow(ValidationError);
+  });
+});
+
+function gameState(
+  pieces: readonly Piece[],
+  activePlayer: PlayerId = 'white',
+  enPassantTarget?: Coordinate,
+): GameState {
+  return chessState({ pieces, activePlayer, enPassantTarget });
+}
+
+function piece(id: string, typeId: string, owner: PlayerId, position: Coordinate): Piece {
+  return {
+    id,
+    typeId: typeId,
+    owner,
+    position,
+  };
+}
+
+function move(pieceId: string, from: Coordinate, to: Coordinate): Move {
+  return {
+    kind: 'move',
+    pieceId,
+    from,
+    to,
+  };
+}

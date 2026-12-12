@@ -1,5 +1,5 @@
 import type { AbilityDefinition } from 'chesschemy/abilities';
-import { createVariantGame, move } from 'chesschemy';
+import { createCustomGame, makeMove } from 'chesschemy';
 import { removeSource } from 'chesschemy/effects';
 import type { MoveCandidate, PieceBehaviorContext } from 'chesschemy/movement';
 import { BasePiece } from 'chesschemy/pieces';
@@ -25,28 +25,26 @@ class Assassin extends BasePiece {
 
 const assassin = new Assassin();
 
-const game = createVariantGame({
+const game = createCustomGame({
   board: { files: 8, ranks: 8 },
   pieces: [
     {
       id: 'white-assassin',
-      definitionId: 'assassin',
+      typeId: 'assassin',
       owner: 'white',
       position: { file: 4, rank: 4 },
     },
-    { id: 'white-king', definitionId: 'king', owner: 'white', position: { file: 1, rank: 1 } },
-    { id: 'black-pawn', definitionId: 'pawn', owner: 'black', position: { file: 5, rank: 5 } },
-    { id: 'black-king', definitionId: 'king', owner: 'black', position: { file: 8, rank: 8 } },
+    { id: 'white-king', typeId: 'king', owner: 'white', position: { file: 1, rank: 1 } },
+    { id: 'black-pawn', typeId: 'pawn', owner: 'black', position: { file: 5, rank: 5 } },
+    { id: 'black-king', typeId: 'king', owner: 'black', position: { file: 8, rank: 8 } },
   ],
-  pieceDefinitions: [assassin],
-  ruleset: {
-    id: 'vanish-assassin-demo',
-    version: '1.0.0',
-    displayName: 'Vanish Assassin Demo',
-  },
+  pieceTypes: [assassin],
+  id: 'vanish-assassin-demo',
+  version: '1.0.0',
+  displayName: 'Vanish Assassin Demo',
 });
 
-const nextGame = move(game, 'd4', 'e5');
+const nextGame = makeMove(game, 'd4', 'e5');
 
 console.log({
   assassinExists: nextGame.pieces.some((piece) => piece.id === 'white-assassin'),

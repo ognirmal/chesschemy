@@ -1,0 +1,11 @@
+export { antichessMode } from './antichess.js';
+export { atomicMode } from './atomic.js';
+export { createVariantLibrary, variantModes } from './catalog.js';
+export { chess960Mode, createChess960Setup, getChess960BackRank } from './chess960.js';
+export { crazyhouseMode, createDropAction, getPocket } from './crazyhouse.js';
+export type { DropAction, Pocket } from './crazyhouse.js';
+export { fogOfWarMode } from './fog-of-war.js';
+export { hordeMode } from './horde.js';
+export { kingOfTheHillMode } from './king-of-the-hill.js';
+export { racingKingsMode } from './racing-kings.js';
+export { getChecksGiven, threeCheckMode } from './three-check.js';

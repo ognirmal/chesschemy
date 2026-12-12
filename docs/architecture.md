@@ -3,8 +3,8 @@
 Chesschemy is organized around deterministic engine modules:
 
 - `core`: shared state, coordinates, errors, and creation helpers.
-- `rules`: ruleset contracts and standard chess rule validation.
-- `pieces`: piece definitions and registries.
+- `rules`: actions, turn flow, objectives and legal move generation.
+- `pieces`: piece types and registries.
 - `movement`: movement generation contracts.
 - `queries`: UI-friendly board and move lookup helpers.
 - `abilities`: active, passive, and triggered ability contracts.
@@ -12,7 +12,7 @@ Chesschemy is organized around deterministic engine modules:
 - `events`: typed engine event records.
 - `validation`: fail-fast state validation.
 - `serialization`: JSON-friendly versioned game state persistence.
-- `presets`: ready-to-use game setups.
+- `modes`: game modes; standard chess is one of them.
 
 The standard chess base currently supports legal move generation, castling, en
 passant, promotion, checkmate/stalemate outcomes, public move execution, and
@@ -28,13 +28,13 @@ rules and board state, applies a deterministic state transition, resolves
 triggered abilities, updates terminal status, and returns the next snapshot.
 
 ```txt
-Game/createVariantGame
-  -> validateGameState
-  -> application chooses move or ability
-  -> validate/validateAbility
-  -> move/useAbility
+createGame(mode)
+  -> getLegalActions
+  -> application chooses an action
+  -> applyAction (or submitAction on a server)
   -> events and triggered abilities
-  -> result and save/fen
+  -> turn policy, objectives, result
+  -> serializeGame
 ```
 
 ## Module Boundaries
@@ -49,7 +49,7 @@ and insufficient material live here.
 
 `pieces` and `movement` define reusable piece behavior. Built-in standard pieces
 are always available by definition id; custom definitions are attached to
-variant games through `pieceDefinitions`.
+variant games through `pieceTypes`.
 
 `abilities`, `effects`, `events`, and `statuses` form the variant-extension
 layer. Active abilities are called directly, passive abilities answer rules

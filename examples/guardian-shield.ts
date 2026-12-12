@@ -1,6 +1,6 @@
 import type { AbilityDefinition } from 'chesschemy/abilities';
 import type { Coordinate } from 'chesschemy/core';
-import { createVariantGame } from 'chesschemy/core';
+import { createCustomGame } from 'chesschemy/core';
 import { BasePiece } from 'chesschemy/pieces';
 import { generateLegalMoves } from 'chesschemy/rules';
 
@@ -30,27 +30,25 @@ class Guardian extends BasePiece {
 
 const guardian = new Guardian();
 
-const game = createVariantGame({
+const game = createCustomGame({
   board: { files: 8, ranks: 8 },
   pieces: [
     {
       id: 'white-guardian',
-      definitionId: 'guardian',
+      typeId: 'guardian',
       owner: 'white',
       position: { file: 4, rank: 6 },
     },
-    { id: 'white-pawn', definitionId: 'pawn', owner: 'white', position: { file: 5, rank: 6 } },
-    { id: 'black-rook', definitionId: 'rook', owner: 'black', position: { file: 5, rank: 4 } },
-    { id: 'white-king', definitionId: 'king', owner: 'white', position: { file: 1, rank: 1 } },
-    { id: 'black-king', definitionId: 'king', owner: 'black', position: { file: 8, rank: 8 } },
+    { id: 'white-pawn', typeId: 'pawn', owner: 'white', position: { file: 5, rank: 6 } },
+    { id: 'black-rook', typeId: 'rook', owner: 'black', position: { file: 5, rank: 4 } },
+    { id: 'white-king', typeId: 'king', owner: 'white', position: { file: 1, rank: 1 } },
+    { id: 'black-king', typeId: 'king', owner: 'black', position: { file: 8, rank: 8 } },
   ],
-  pieceDefinitions: [guardian],
+  pieceTypes: [guardian],
   activePlayer: 'black',
-  ruleset: {
-    id: 'guardian-shield-demo',
-    version: '1.0.0',
-    displayName: 'Guardian Shield Demo',
-  },
+  id: 'guardian-shield-demo',
+  version: '1.0.0',
+  displayName: 'Guardian Shield Demo',
 });
 
 const rookMoves = generateLegalMoves(game).filter((move) => move.pieceId === 'black-rook');

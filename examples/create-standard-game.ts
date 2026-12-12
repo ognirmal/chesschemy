@@ -1,26 +1,26 @@
-import { Game, move, moves, validate } from 'chesschemy';
+import { createGame, makeMove, getLegalDestinations, validateMove } from 'chesschemy';
 
-let game = Game();
+let game = createGame();
 
 console.log({
   activePlayer: game.turn.activePlayer,
   pieceCount: game.pieces.length,
-  ruleset: game.ruleset.displayName,
+  ruleset: game.mode.displayName,
 });
 
 console.log({
-  moves: moves(game, 'e2'),
+  moves: getLegalDestinations(game, 'e2'),
 });
 
-const validation = validate(game, 'e2', 'e4');
+const validation = validateMove(game, 'e2', 'e4');
 
 if (!validation.valid) {
   throw new Error(validation.reason);
 }
 
-game = move(game, 'e2', 'e4');
+game = makeMove(game, 'e2', 'e4');
 
 console.log({
   activePlayer: game.turn.activePlayer,
-  status: game.status,
+  status: game.result,
 });
