@@ -71,5 +71,8 @@ include:
 - **Frost Court**: bishops can freeze enemies, which can even break a check.
 - **Shuffled Hill**: a Chess960 opening with a King of the Hill finish.
 - **Chasm Crown**: a JSON mode on a 7x7 board with holes, shields and a blink.
+- **Ember Siege**: a TypeScript mode with no king, action points, fireballs and summoning.
+
+See [Custom Modes](custom-modes.md) to write your own.
 
 For player-made modes use [JSON Modes](json-modes.md), which never run player code.

@@ -220,6 +220,7 @@ Do not import from `src/*` or `dist/*`; those paths are not public API.
 
 - [Getting Started](docs/getting-started.md)
 - [Variants](docs/variants.md)
+- [Custom Modes](docs/custom-modes.md)
 - [Web Integration](docs/web.md)
 - [Simple API](docs/public-api.md)
 - [Advanced API](docs/advanced-api.md)

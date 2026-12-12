@@ -56,10 +56,11 @@ Statuses are JSON-friendly entries stored under `Piece.state.statuses`.
 Built-in status helpers can add, remove, inspect, and tick statuses.
 
 ```ts
+import type { AbilityDefinition } from 'chesschemy/abilities';
 import { addTargetStatus, setSourceAbilityCooldown } from 'chesschemy/effects';
 import { hasAbilityCooldown } from 'chesschemy/statuses';
 
-const freeze = {
+const freeze: AbilityDefinition = {
   id: 'freeze',
   kind: 'active',
   displayName: 'Freeze',
@@ -190,20 +191,21 @@ const revenge = createTriggeredAbility({
 });
 ```
 
-These are the same blocks the planned JSON mode format compiles to.
+These are the same blocks that [JSON Modes](json-modes.md) compile to.
 
 ## Serialize Custom Games
 
 `serializeGame` stores JSON-friendly runtime state. Piece types, ability callbacks,
 and effect functions are intentionally not included in the saved payload.
-Reattach definitions when restoring with `deserializeGame`.
+Pass the mode back in a `ModeLibrary` when restoring with `deserializeGame`.
 
 ```ts
 import { deserializeGame, serializeGame } from 'chesschemy';
+import { ModeLibrary } from 'chesschemy/modes';
 
 const saved = serializeGame(game);
 const restored = deserializeGame(saved, {
-  pieceTypes: [wizard, assassin],
+  library: new ModeLibrary([game.mode]),
 });
 ```
 

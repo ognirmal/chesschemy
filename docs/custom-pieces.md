@@ -4,9 +4,9 @@ Chesschemy variants are built from piece types, movement patterns, and
 JSON-friendly runtime state. The engine keeps rule resolution deterministic and
 leaves balance decisions to the variant author.
 
-The current engine validates two-player, king-based games: each side must have
-exactly one `king`, kings cannot be adjacent, and generated legal moves never
-capture kings.
+Games made with `createCustomGame` use chess rules: each side has exactly one
+`king`, kings cannot be adjacent and kings are never captured. For games without a
+king, or with your own turns and win conditions, see [Custom Modes](custom-modes.md).
 
 ## Choose A Definition Style
 

@@ -28,13 +28,13 @@ rules and board state, applies a deterministic state transition, resolves
 triggered abilities, updates terminal status, and returns the next snapshot.
 
 ```txt
-Game/createCustomGame
-  -> validateGameState
-  -> application chooses move or ability
-  -> validate/validateAbility
-  -> move/activateAbility
+createGame(mode)
+  -> getLegalActions
+  -> application chooses an action
+  -> applyAction (or submitAction on a server)
   -> events and triggered abilities
-  -> result and serializeGame/formatFen
+  -> turn policy, objectives, result
+  -> serializeGame
 ```
 
 ## Module Boundaries

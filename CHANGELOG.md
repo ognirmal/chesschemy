@@ -41,7 +41,8 @@
   `getPlayerView` and animation events (`chesschemy/views`), matches with clocks,
   resignation and draw offers (`chesschemy/match`), and a browser build
   (`chesschemy/browser`). See `docs/web.md`.
-- Showcase modes in `examples/modes`: Frost Court, Shuffled Hill and Chasm Crown.
+- Showcase modes in `examples/modes`: Frost Court, Shuffled Hill, Chasm Crown and
+  Ember Siege, and a guide to writing modes (`docs/custom-modes.md`).
 - A snapshot test that freezes the public API.
 - Seeded randomness: `createGame({ seed })`, `drawGameRandomInteger`,
   `createRandomState`, `drawRandomInteger`, `shuffleRandomly` and
