@@ -40,6 +40,10 @@ export {
 export type { DrawRule, StandardData, StandardModeOptions } from './modes/index.js';
 export * from './statuses/index.js';
 export * from './validation/index.js';
+export * from './match/index.js';
+export * from './server/index.js';
+export * from './variants/index.js';
+export * from './views/index.js';
 
 export {
   getActivePlayerPieces,

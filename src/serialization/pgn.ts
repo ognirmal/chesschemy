@@ -2,6 +2,7 @@ import { ValidationError } from '../core/errors.js';
 import { createGame } from '../core/create-game.js';
 import type { GameResult, GameState } from '../core/types.js';
 import { formatSan, parseSan } from '../modes/standard/san.js';
+import { standardMode } from '../modes/standard/standard-mode.js';
 import {
   createTimeline,
   getCurrentState,
@@ -61,6 +62,11 @@ export function formatPgnResult(result: GameResult): PgnResult {
  */
 export function formatPgn(timeline: GameTimeline, options: FormatPgnOptions = {}): string {
   const initial = getStateAt(timeline, 0);
+  if (initial.mode.id !== standardMode.id) {
+    // A variant written as plain PGN would be replayed under the wrong rules.
+    throw new ValidationError(`PGN supports standard chess only, not mode ${initial.mode.id}.`);
+  }
+
   const initialFen = getFenOrThrow(initial);
   const result = formatPgnResult(getCurrentState(timeline).result);
 

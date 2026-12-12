@@ -114,10 +114,12 @@ const restored = deserializeGame(snapshot);
 ```
 
 Use `serializeGame` and `deserializeGame` for Chesschemy game-state snapshots. For custom variants,
-reattach piece types when loading:
+pass a library that holds their modes when loading (see [Variants](variants.md)):
 
 ```ts
-const restored = deserializeGame(snapshot, { pieceTypes });
+import { ModeLibrary } from 'chesschemy/modes';
+
+const restored = deserializeGame(snapshot, { library: new ModeLibrary([myMode]) });
 ```
 
 ## Replay And Undo

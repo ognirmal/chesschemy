@@ -16,8 +16,9 @@
 
 Chesschemy gives you deterministic rules, legal move generation, check
 filtering, state transitions, validation, FEN helpers, and JSON-friendly
-serialization. It does not include a renderer, server, database, auth,
-matchmaking, clocks, or UI.
+serialization, plus nine variants, clocks, draw offers, server-side action
+checking and per-player views. It does not include a renderer, network server,
+database, auth, matchmaking, AI opponent, or UI.
 
 Use it when you want to build a chess-like game and keep your application code
 focused on presentation and product behavior.
@@ -113,12 +114,16 @@ const restored = deserializeGame(JSON.parse(text), { library });
 - Active, passive, and triggered abilities
 - Statuses, cooldowns, and built-in effect helpers
 - Board query helpers for UI integration
+- Chess960, King of the Hill, Three-check, Atomic, Horde, Antichess, Racing Kings,
+  Crazyhouse and Fog of War
+- JSON modes that are safe to load from players
+- Clocks, resign and draw offers, server validation, player views and animation events
+- Replay, undo, PGN and a browser build
 - Standard chess FEN import/export
 - JSON-friendly game-state serialization
 
-The current rules engine is intentionally two-player and king-based: validated
-games must have exactly two players and exactly one `king` piece for each
-player.
+Games have two players. A king is optional: a mode decides which pieces are royal.
+`createCustomGame` uses standard chess rules, so it needs one king per player.
 
 ## Custom Variants
 
@@ -214,6 +219,8 @@ Do not import from `src/*` or `dist/*`; those paths are not public API.
 ## Guides
 
 - [Getting Started](docs/getting-started.md)
+- [Variants](docs/variants.md)
+- [Web Integration](docs/web.md)
 - [Simple API](docs/public-api.md)
 - [Advanced API](docs/advanced-api.md)
 - [Custom Pieces](docs/custom-pieces.md)

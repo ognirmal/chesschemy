@@ -193,6 +193,8 @@ Current automatic terminal statuses:
 - checkmate: `{ kind: 'won', winner, reason: 'checkmate' }`
 - stalemate: `{ kind: 'draw', reason: 'stalemate' }`
 - insufficient material: `{ kind: 'draw', reason: 'insufficient-material' }`
+- fifty-move rule: `{ kind: 'draw', reason: 'fifty-move-rule' }`
+- threefold repetition: `{ kind: 'draw', reason: 'threefold-repetition' }`
 
 ## 9. Minimal Game Loop
 

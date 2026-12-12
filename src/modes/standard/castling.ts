@@ -8,7 +8,7 @@ import type {
   PlayerId,
 } from '../../core/types.js';
 import { findPieceAt } from '../../movement/occupancy.js';
-import { isSquareAttacked } from '../../rules/attack-detection.js';
+import { isRoyalThreatened } from '../../rules/attack-detection.js';
 import { hasPieceStatus } from '../../statuses/status-effect.js';
 import { getHomeRank, getStandardData } from './standard-data.js';
 
@@ -117,7 +117,7 @@ function castle(state: GameState, playerId: PlayerId, side: CastlingSide): reado
   const to = Math.max(king.position.file, kingTo);
 
   for (let file = from; file <= to; file += 1) {
-    if (isSquareAttacked(state, { file, rank }, opponent)) {
+    if (isRoyalThreatened(state, { file, rank }, opponent)) {
       return [];
     }
   }

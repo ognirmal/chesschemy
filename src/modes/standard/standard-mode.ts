@@ -1,5 +1,13 @@
 import { defineMode } from '../../core/mode.js';
-import type { GameMode, GameSetup, ModeRules, Objective } from '../../core/mode.js';
+import type {
+  ActionType,
+  DrawClaim,
+  GameMode,
+  GameSetup,
+  ModeRules,
+  Objective,
+  SetupContext,
+} from '../../core/mode.js';
 import type { BoardSpec, Piece, PlayerId } from '../../core/types.js';
 import type { PieceType } from '../../pieces/piece-type.js';
 import { standardPieceTypes } from '../../pieces/standard-piece-types.js';
@@ -37,6 +45,9 @@ export const standardRules: ModeRules = {
   getPositionKey: getStandardPositionKey,
   parseNotation: parseMoveNotation,
   validateState: validateStandardState,
+  // A lone king cannot mate, so it does not win when the opponent runs out of time.
+  canStillWin: (state, playerId) =>
+    state.pieces.some((piece) => piece.owner === playerId && piece.typeId !== 'king'),
 };
 
 export interface StandardModeOptions {
@@ -49,7 +60,11 @@ export interface StandardModeOptions {
   readonly pieceTypes?: readonly PieceType[];
   /** Replacements for standard piece types with the same id. */
   readonly replacedPieceTypes?: readonly PieceType[];
-  readonly setup?: () => GameSetup;
+  readonly setup?: (context: SetupContext) => GameSetup;
+  /** Action kinds added to move, ability and pass, such as drops. */
+  readonly actions?: readonly ActionType[];
+  /** `off` for modes where little material can still win. */
+  readonly insufficientMaterial?: 'automatic' | 'off';
   /** Rules that replace or extend the standard ones. */
   readonly rules?: ModeRules;
   /** Objectives checked before the standard ones. */
@@ -61,12 +76,12 @@ export interface StandardModeOptions {
 /** Standard chess, or the base for a mode that mostly plays like it. */
 export function createStandardMode(options: StandardModeOptions = {}): GameMode {
   const replaced = options.replacedPieceTypes ?? [];
-  const objectives: Objective[] = [
-    ...(options.objectives ?? []),
-    checkmate,
-    stalemate,
-    insufficientMaterial,
-  ];
+  const objectives: Objective[] = [...(options.objectives ?? []), checkmate, stalemate];
+  const drawClaims: DrawClaim[] = [];
+
+  if ((options.insufficientMaterial ?? 'automatic') === 'automatic') {
+    objectives.push(insufficientMaterial);
+  }
 
   if ((options.fiftyMoveRule ?? 'automatic') === 'automatic') {
     objectives.push(fiftyMoveRule);
@@ -74,6 +89,14 @@ export function createStandardMode(options: StandardModeOptions = {}): GameMode 
 
   if ((options.threefoldRepetition ?? 'automatic') === 'automatic') {
     objectives.push(threefoldRepetition);
+  }
+
+  if (options.fiftyMoveRule === 'claim') {
+    drawClaims.push('fifty-move-rule');
+  }
+
+  if (options.threefoldRepetition === 'claim') {
+    drawClaims.push('threefold-repetition');
   }
 
   return defineMode({
@@ -89,6 +112,8 @@ export function createStandardMode(options: StandardModeOptions = {}): GameMode 
     objectives,
     rules: { ...standardRules, ...options.rules },
     setup: options.setup ?? (() => createStandardSetup()),
+    ...(options.actions === undefined ? {} : { actions: options.actions }),
+    ...(drawClaims.length === 0 ? {} : { drawClaims }),
   });
 }
 

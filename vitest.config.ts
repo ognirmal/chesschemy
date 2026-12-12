@@ -1,6 +1,17 @@
+import { fileURLToPath } from 'node:url';
+
 import { defineConfig } from 'vitest/config';
 
+const source = (path: string): string => fileURLToPath(new URL(`./src/${path}`, import.meta.url));
+
 export default defineConfig({
+  // Tests import the examples, which use the package name. Point it at the sources.
+  resolve: {
+    alias: [
+      { find: /^chesschemy$/, replacement: source('index.ts') },
+      { find: /^chesschemy\/(.+)$/, replacement: source('$1/index.ts') },
+    ],
+  },
   test: {
     coverage: {
       provider: 'v8',

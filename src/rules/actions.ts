@@ -16,13 +16,14 @@ import type {
   PlayerId,
 } from '../core/types.js';
 import { getChangeEvents } from '../events/change-events.js';
-import { performMove } from './apply-move.js';
+import { performMove, toMoveAction } from './apply-move.js';
 import { generateLegalMoves } from './legal-move-generation.js';
 import { findPieceById } from '../movement/occupancy.js';
 
 export const moveActionType: ActionType = {
   kind: 'move',
-  generate: (state, { playerId }) => generateLegalMoves(state, { playerId }),
+  // Plain actions, without generator details, so clients can send one straight back.
+  generate: (state, { playerId }) => generateLegalMoves(state, { playerId }).map(toMoveAction),
   validate: (state, action, { playerId }) =>
     findLegalMove(state, action, playerId) === undefined
       ? { valid: false, reason: 'Move is not legal.' }

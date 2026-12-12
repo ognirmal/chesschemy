@@ -8,7 +8,7 @@
   aliases. See the migration table in the README.
 - Breaking: `getResult` returns the `GameResult` object instead of a string, and
   `GameState.status` is now `GameState.result`.
-- Breaking: serialization version is now 2. Version 1 saves cannot be loaded.
+- Breaking: serialization version is now 3. Saves from older versions cannot be loaded.
 - Renamed source files to kebab-case. Package subpaths are unchanged.
 - A frozen piece can no longer use active abilities, and a `cooldown:<abilityId>`
   status now blocks that ability (active and triggered) in the engine instead of
@@ -26,8 +26,23 @@
   mode id and version are not in the library, or when the fingerprint of the
   registered mode differs from the one the game was played with.
 
+### Fixed
+
+- Actions from `getLegalActions` and `PlayerView.legalActions` no longer carry move
+  generator fields, so a client can send one straight back to `submitAction`.
+- `deserializeMatch` reports a damaged clock or result as a `ValidationError`.
+- CommonJS consumers now receive CommonJS type declarations (`.d.cts`).
+
 ### Added
 
+- Variants (`chesschemy/variants`): Chess960, King of the Hill, Three-check, Atomic,
+  Horde, Antichess, Racing Kings, Crazyhouse and Fog of War. See `docs/variants.md`.
+- Web support: `submitAction` and `parseAction` (`chesschemy/server`),
+  `getPlayerView` and animation events (`chesschemy/views`), matches with clocks,
+  resignation and draw offers (`chesschemy/match`), and a browser build
+  (`chesschemy/browser`). See `docs/web.md`.
+- Showcase modes in `examples/modes`: Frost Court, Shuffled Hill and Chasm Crown.
+- A snapshot test that freezes the public API.
 - Seeded randomness: `createGame({ seed })`, `drawGameRandomInteger`,
   `createRandomState`, `drawRandomInteger`, `shuffleRandomly` and
   `createRandomGenerator`. The sequence is stored in `GameState.random`, so saves

@@ -46,7 +46,7 @@ function validateKings(state: GameState): void {
   }
 }
 
-function validateCastlingRights(state: GameState): void {
+export function validateCastlingRights(state: GameState): void {
   const castlingRights: unknown = state.data.castlingRights;
   if (castlingRights === undefined) {
     return;
@@ -56,7 +56,7 @@ function validateCastlingRights(state: GameState): void {
     throw new ValidationError('Standard castling rights must be a JSON object.');
   }
 
-  const players = getPlayersOnBoard(state);
+  const players = [...state.mode.players].sort();
   const listed = Object.keys(castlingRights).sort();
   if (listed.length !== players.length || listed.some((id, index) => id !== players[index])) {
     throw new ValidationError('Standard castling rights must match the current players.');
@@ -93,7 +93,7 @@ function validateCastlingRights(state: GameState): void {
   }
 }
 
-function validateEnPassantTarget(state: GameState): void {
+export function validateEnPassantTarget(state: GameState): void {
   const target = getStandardData(state).enPassantTarget;
   if (target === undefined) {
     return;

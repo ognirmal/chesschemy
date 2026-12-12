@@ -50,9 +50,9 @@ Primary values:
 - Coordinate helpers: `coordinateKey`, `isCoordinateInsideBoard`,
   `isSameCoordinate`.
 - Square helpers: `parseSquare`, `formatSquare`, `toCoordinate`.
-- State types: `GameState`, `Piece`, `Coordinate`, `BoardDimensions`,
+- State types: `GameState`, `Piece`, `Coordinate`, `BoardSpec`,
   `TurnState`, `GameResult`, `MoveAction`, `AbilityAction`, `Move`,
-  `StandardChessState`, `AlgebraicSquare`, `SquareInput`, and related aliases.
+  `AlgebraicSquare`, `SquareInput`, and related aliases.
 
 ```ts
 import { createGame, formatSquare, isCoordinateInsideBoard, parseSquare } from 'chesschemy/core';
@@ -425,3 +425,10 @@ The following engine internals are intentionally not exposed through public
 barrels and should not be documented as consumer APIs: raw move application,
 castling implementation helpers, pseudo-legal move generation, internal
 movement board queries, and triggered-ability resolution.
+
+## Web And Variant Subpaths
+
+- `chesschemy/variants`: the built-in variants. See [Variants](variants.md).
+- `chesschemy/server`, `chesschemy/views`, `chesschemy/match` and
+  `chesschemy/browser`: see [Web Integration](web.md).
+- `chesschemy/replay`: replay, undo and game records. See [Simple API](public-api.md).

@@ -69,7 +69,28 @@ export function parseFen(fen: string): GameState {
 
 export { STARTING_FEN };
 
+/** FEN has no field for any other mode data, so writing it would silently lose it. */
+function validateFenData(state: GameState): void {
+  const { castlingFiles } = getStandardData(state);
+  const extra = Object.keys(state.data).find(
+    (key) => key !== 'castlingRights' && key !== 'enPassantTarget' && key !== 'castlingFiles',
+  );
+
+  if (extra !== undefined) {
+    throw new ValidationError(`FEN serialization does not support game data: ${extra}.`);
+  }
+
+  const movedRooks = Object.values(castlingFiles ?? {}).some(
+    (files) => files.kingSide !== 8 || files.queenSide !== 1,
+  );
+  if (movedRooks) {
+    throw new ValidationError('FEN serialization does not support Chess960 rook files.');
+  }
+}
+
 function validateFenSerializableState(state: GameState): void {
+  validateFenData(state);
+
   if (state.board.files !== 8 || state.board.ranks !== 8) {
     throw new ValidationError('FEN serialization only supports 8x8 boards.');
   }

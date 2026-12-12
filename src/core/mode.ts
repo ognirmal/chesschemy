@@ -1,7 +1,16 @@
 import type { GameEvent } from '../events/game-event.js';
 import type { PieceType } from '../pieces/piece-type.js';
 import type { RandomGenerator } from './random.js';
-import type { Action, BoardSpec, GameResult, GameState, Move, Piece, PlayerId } from './types.js';
+import type {
+  Action,
+  BoardSpec,
+  Coordinate,
+  GameResult,
+  GameState,
+  Move,
+  Piece,
+  PlayerId,
+} from './types.js';
 
 export interface ActionContext {
   readonly playerId: PlayerId;
@@ -58,7 +67,22 @@ export interface ModeRules {
   getPositionKey?(state: GameState): string;
   parseNotation?(state: GameState, notation: string): Move;
   validateState?(state: GameState): void;
+  /**
+   * Whether a royal piece standing on `square` would be in check from `byPlayer`.
+   * Default: the square is attacked. Used for check detection and castling.
+   */
+  isRoyalThreatened?(state: GameState, square: Coordinate, byPlayer: PlayerId): boolean;
+  /**
+   * The squares a player can see. A mode with this rule hides information:
+   * player views and events leave out everything outside these squares.
+   */
+  getVisibleSquares?(state: GameState, playerId: PlayerId): readonly Coordinate[];
+  /** Whether the player could still win, so that a timeout against them counts. Default true. */
+  canStillWin?(state: GameState, playerId: PlayerId): boolean;
 }
+
+/** A draw that a player has to ask for, instead of it ending the game by itself. */
+export type DrawClaim = 'fifty-move-rule' | 'threefold-repetition';
 
 export interface GameSetup {
   readonly pieces: readonly Piece[];
@@ -92,6 +116,8 @@ export interface GameMode {
   readonly rules?: ModeRules;
   /** Longest allowed chain of triggers. Default 16, never above 64. */
   readonly chainDepthLimit?: number;
+  /** Draws a player may claim in a match. */
+  readonly drawClaims?: readonly DrawClaim[];
   setup(context: SetupContext): GameSetup;
 }
 

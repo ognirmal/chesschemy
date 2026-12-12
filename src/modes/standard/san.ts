@@ -18,6 +18,7 @@ const sanPieceLetters: Readonly<Record<string, string>> = {
 
 const promotionByLetter: Readonly<Record<string, string>> = {
   B: 'bishop',
+  K: 'king', // only reachable in variants that allow it, such as antichess
   N: 'knight',
   Q: 'queen',
   R: 'rook',
@@ -54,7 +55,7 @@ export function formatSan(state: GameState, move: Move): string {
 export function parseMoveNotation(state: GameState, notation: string): Move {
   const text = normalizeSan(notation);
 
-  return /^[a-h][1-8][a-h][1-8][bnqrBNQR]?$/u.test(text)
+  return /^[a-h][1-8][a-h][1-8][bknqrBKNQR]?$/u.test(text)
     ? parseCoordinateMove(state, text)
     : parseSan(state, text);
 }

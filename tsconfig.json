@@ -30,7 +30,12 @@
       "chesschemy/rules": ["./src/rules/index.ts"],
       "chesschemy/serialization": ["./src/serialization/index.ts"],
       "chesschemy/statuses": ["./src/statuses/index.ts"],
-      "chesschemy/validation": ["./src/validation/index.ts"]
+      "chesschemy/validation": ["./src/validation/index.ts"],
+      "chesschemy/match": ["./src/match/index.ts"],
+      "chesschemy/replay": ["./src/replay/index.ts"],
+      "chesschemy/server": ["./src/server/index.ts"],
+      "chesschemy/variants": ["./src/variants/index.ts"],
+      "chesschemy/views": ["./src/views/index.ts"]
     },
     "resolveJsonModule": true,
     "skipLibCheck": true,

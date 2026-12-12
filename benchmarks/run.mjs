@@ -10,8 +10,12 @@ import { performance } from 'node:perf_hooks';
 import {
   activateAbility,
   applyAction,
+  crazyhouseMode,
   createGame,
   createModeFromDefinition,
+  fogOfWarMode,
+  getPlayerView,
+  makeMove,
   generateLegalMoves,
   getLegalActions,
   getPieceAt,
@@ -79,6 +83,13 @@ function perft(state, depth) {
     : moves.reduce((total, move) => total + perft(applyAction(state, move), depth - 1), 0);
 }
 
+const fog = createGame({ mode: fogOfWarMode });
+// Both sides have traded a pawn, so white can drop one on any free square.
+const drops = ['e4', 'd5', 'exd5', 'Qxd5'].reduce(
+  (state, move) => makeMove(state, move),
+  createGame({ mode: crazyhouseMode }),
+);
+
 const squares = [];
 for (let file = 1; file <= 20; file += 1) {
   for (let rank = 1; rank <= 20; rank += 1) {
@@ -87,6 +98,16 @@ for (let file = 1; file <= 20; file += 1) {
 }
 
 const cases = [
+  {
+    name: 'crazyhouse actions with a drop',
+    budget: 100,
+    run: () => getLegalActions(drops),
+  },
+  {
+    name: 'fog of war player view',
+    budget: 40,
+    run: () => getPlayerView(fog, 'white'),
+  },
   {
     name: 'legal moves, chess middlegame',
     budget: 40,

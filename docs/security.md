@@ -10,21 +10,10 @@ responsibility of the host application.
 Treat every client-provided move, ability input, serialized state, and custom
 variant definition as untrusted until validated.
 
-Recommended server-side flow:
-
-```ts
-import { createGame, makeMove, validateGameState } from 'chesschemy';
-
-let game = createGame();
-
-validateGameState(game);
-game = makeMove(game, 'e2', 'e4');
-```
-
-Do not accept a client-updated `GameState` as authoritative in multiplayer
-games. Store the authoritative state on the server, receive compact action
-inputs from clients, validate them with Chesschemy, and broadcast the resulting
-state or event summary.
+Do not accept a client-updated `GameState` as authoritative in multiplayer games.
+Keep the state on the server, receive actions from clients through `submitAction`
+with the player id taken from your session, and send each player only their
+`getPlayerView`. See [Web Integration](web.md).
 
 ## JSON Modes
 
@@ -54,14 +43,14 @@ outside Chesschemy before running user-authored code.
 
 `serializeGame` returns JSON-friendly engine state and intentionally omits piece
 definitions, ability callbacks, effect functions, and classes. Persist the
-saved payload with a version and reattach trusted definitions during restore:
+saved payload and pass a library of trusted modes during restore:
 
 ```ts
-import { deserializeGame, serializeGame } from 'chesschemy';
+import { deserializeGame, ModeLibrary, serializeGame } from 'chesschemy';
 
 const saved = serializeGame(game);
 const restored = deserializeGame(saved, {
-  pieceTypes: trustedDefinitions,
+  library: new ModeLibrary(trustedModes),
 });
 ```
 

@@ -15,7 +15,19 @@ export function isInCheck(state: GameState, playerId: PlayerId = state.turn.acti
     (piece) =>
       piece.owner === playerId &&
       isRoyalPiece(state, piece) &&
-      isSquareAttacked(state, piece.position, opponent),
+      isRoyalThreatened(state, piece.position, opponent),
+  );
+}
+
+/** `isSquareAttacked` as the mode sees it for a royal piece. */
+export function isRoyalThreatened(
+  state: GameState,
+  square: Coordinate,
+  byPlayer: PlayerId,
+): boolean {
+  return (
+    state.mode.rules?.isRoyalThreatened?.(state, square, byPlayer) ??
+    isSquareAttacked(state, square, byPlayer)
   );
 }
 

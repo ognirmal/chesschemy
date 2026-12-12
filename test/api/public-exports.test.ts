@@ -8,14 +8,19 @@ const domainExports = [
   'core',
   'effects',
   'events',
+  'match',
   'movement',
   'pieces',
   'modes',
   'queries',
+  'replay',
   'rules',
   'serialization',
+  'server',
   'statuses',
   'validation',
+  'variants',
+  'views',
 ] as const;
 
 describe('public exports', () => {
@@ -106,22 +111,25 @@ describe('public exports', () => {
 
   it('declares root and pattern package exports for public domain barrels', () => {
     const packageJson = JSON.parse(readFileSync('package.json', 'utf8')) as {
-      exports: Record<string, Record<string, string>>;
+      exports: Record<string, unknown>;
     };
 
-    expect(packageJson.exports['.']).toEqual({
+    for (const [subpath, directory] of [
+      ['.', './dist/'],
+      ['./*', './dist/*/'],
+    ] as const) {
+      expect(packageJson.exports[subpath]).toEqual({
+        import: { types: `${directory}index.d.ts`, default: `${directory}index.js` },
+        require: { types: `${directory}index.d.cts`, default: `${directory}index.cjs` },
+      });
+    }
+
+    expect(packageJson.exports['./browser']).toEqual({
       types: './dist/index.d.ts',
-      import: './dist/index.js',
-      require: './dist/index.cjs',
+      default: './dist/browser/index.js',
     });
 
-    expect(packageJson.exports['./*']).toEqual({
-      types: './dist/*/index.d.ts',
-      import: './dist/*/index.js',
-      require: './dist/*/index.cjs',
-    });
-
-    expect(Object.keys(packageJson.exports).sort()).toEqual(['.', './*']);
+    expect(Object.keys(packageJson.exports).sort()).toEqual(['.', './*', './browser']);
   });
 
   it('builds a domain entry for every documented subpath', () => {

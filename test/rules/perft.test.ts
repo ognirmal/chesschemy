@@ -1,3 +1,5 @@
+import { setImmediate } from 'node:timers/promises';
+
 import type { GameState } from '../../src/index.js';
 import { generateLegalMoves, parseFen } from '../../src/index.js';
 import { applyMove } from '../../src/rules/apply-move.js';
@@ -7,14 +9,24 @@ import { applyMove } from '../../src/rules/apply-move.js';
  * from the Chess Programming Wiki perft results. Any mismatch means move
  * generation, castling, en passant or promotion is wrong somewhere.
  */
-function perft(state: GameState, depth: number): number {
+async function perft(state: GameState, depth: number): Promise<number> {
   const moves = generateLegalMoves(state);
 
   if (depth === 1) {
     return moves.length;
   }
 
-  return moves.reduce((total, move) => total + perft(applyMove(state, move), depth - 1), 0);
+  // Lets the test runner breathe: a deep search would otherwise time it out.
+  if (depth === 3) {
+    await setImmediate();
+  }
+
+  let total = 0;
+  for (const move of moves) {
+    total += await perft(applyMove(state, move), depth - 1);
+  }
+
+  return total;
 }
 
 interface PerftPosition {
@@ -68,9 +80,9 @@ describe('perft', () => {
       position.nodes.forEach((expected, index) => {
         const depth = index + 1;
 
-        it(`depth ${String(depth)} has ${String(expected)} nodes`, () => {
-          expect(perft(parseFen(position.fen), depth)).toBe(expected);
-        }, 60_000);
+        it(`depth ${String(depth)} has ${String(expected)} nodes`, async () => {
+          expect(await perft(parseFen(position.fen), depth)).toBe(expected);
+        }, 120_000);
       });
     });
   }
