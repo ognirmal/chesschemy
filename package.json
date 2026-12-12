@@ -1,6 +1,6 @@
 {
   "name": "chesschemy",
-  "version": "1.0.0",
+  "version": "1.0.0-beta.1",
   "description": "A TypeScript-first engine for chess and programmable chess variants.",
   "license": "MIT",
   "author": "ognirmal",
